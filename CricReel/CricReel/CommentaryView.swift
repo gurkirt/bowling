@@ -16,32 +16,58 @@ struct CommentaryView: View {
     @Query(sort: \Player.name) private var players: [Player]
 
     @State private var playing: ClipItem?
-    /// Empty = all balls; otherwise only deliveries carrying one of these tags
-    /// (fours / sixes / wickets) are listed — and swiped through in the player.
-    @State private var filterTags: Set<HighlightTag> = []
+    /// Innings / batter / bowler / outcome filter — drives the list, the swipe-through
+    /// playlist and "Build Reel".
+    @State private var filter = BallFilter()
+    @State private var editing: Delivery?
+    @State private var builtReel: PlayableURL?
+    @ObservedObject private var builder = HighlightBuilder.shared
 
     private var lookup: PlayerLookup { PlayerLookup(players) }
 
-    private func matchesFilter(_ ball: Delivery) -> Bool {
-        filterTags.isEmpty || !Set(ball.highlightTags).isDisjoint(with: filterTags)
+    private func matchesFilter(_ ball: Delivery) -> Bool { filter.matches(ball) }
+
+    /// Every delivery in match order.
+    private var allDeliveries: [Delivery] {
+        match.innings.sorted { $0.order < $1.order }.flatMap(\.orderedDeliveries)
     }
 
     var body: some View {
+        let shownInnings = match.innings.sorted { $0.order > $1.order }
+            .filter { filter.inningsOrder == nil || $0.order == filter.inningsOrder }
+        let anyMatch = allDeliveries.contains(where: matchesFilter)
         List {
-            ForEach(match.innings.sorted { $0.order > $1.order }) { innings in
-                Section(header: Text(inningsTitle(innings))) {
-                    let groups = overGroups(innings)
-                    if groups.isEmpty {
-                        Text("No balls yet.").foregroundStyle(.secondary)
-                    } else if !groups.contains(where: { $0.balls.contains(where: matchesFilter) }) {
-                        Text("No matching deliveries.").foregroundStyle(.secondary)
-                    }
-                    ForEach(groups.reversed()) { group in
-                        let balls = group.balls.filter(matchesFilter)
-                        if !balls.isEmpty {
-                            // Over summaries only make sense for the unfiltered feed.
-                            if filterTags.isEmpty { overSummary(group, innings: innings) }
-                            ForEach(balls.reversed()) { ball in row(ball) }
+            if filter.isActive && !anyMatch {
+                ContentUnavailableView {
+                    Label("No balls match", systemImage: "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text("Try removing a filter.")
+                } actions: {
+                    Button("Clear filters") { withAnimation(.snappy) { filter = BallFilter() } }
+                        .buttonStyle(.bordered)
+                }
+                .listRowBackground(Color.clear)
+            }
+            if filter.batterID != nil || filter.bowlerID != nil {
+                Section {
+                    PlayerFiguresSummary(filter: filter, deliveries: allDeliveries, lookup: lookup)
+                }
+            }
+            ForEach(shownInnings) { innings in
+                let groups = overGroups(innings)
+                let visible = groups.contains(where: { $0.balls.contains(where: matchesFilter) })
+                if visible || (!filter.isActive && groups.isEmpty) {
+                    Section(header: Text(inningsTitle(innings))) {
+                        if groups.isEmpty {
+                            Text("No balls yet.").foregroundStyle(.secondary)
+                        }
+                        ForEach(groups.reversed()) { group in
+                            let balls = group.balls.filter(matchesFilter)
+                            if !balls.isEmpty {
+                                // Over summaries only make sense for the unfiltered feed.
+                                if !filter.isActive { overSummary(group, innings: innings) }
+                                ForEach(balls.reversed()) { ball in row(ball) }
+                            }
                         }
                     }
                 }
@@ -49,29 +75,16 @@ struct CommentaryView: View {
         }
         .navigationTitle("Ball-by-Ball")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button { filterTags = [] } label: {
-                        if filterTags.isEmpty { Label("All Balls", systemImage: "checkmark") }
-                        else { Text("All Balls") }
-                    }
-                    Divider()
-                    ForEach(HighlightTag.allCases) { tag in
-                        Button { toggleFilter(tag) } label: {
-                            if filterTags.contains(tag) { Label(tag.displayName, systemImage: "checkmark") }
-                            else { Text(tag.displayName) }
-                        }
-                    }
-                } label: {
-                    Image(systemName: filterTags.isEmpty
-                          ? "line.3.horizontal.decrease.circle"
-                          : "line.3.horizontal.decrease.circle.fill")
-                }
-            }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            BallFilterBar(filter: $filter, match: match, deliveries: allDeliveries, lookup: lookup)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { resultsBar }
+        .sheet(item: $builtReel) { ReelPlayerView(url: $0.url) }
         // Full-screen cover, not a sheet: a sheet's drag-to-dismiss would swallow
         // the vertical swipes used to move between clips.
+        .sheet(item: $editing) { ball in
+            EditBallSheet(delivery: ball, match: match, lookup: lookup)
+        }
         .fullScreenCover(item: $playing) { item in
             let playlist = clipPlaylist
             ClipPlayerView(items: playlist,
@@ -87,13 +100,58 @@ struct CommentaryView: View {
                 guard matchesFilter(ball),
                       let f = ball.clipFilename, ClipStore.clipExists(f) else { return nil }
                 return ClipItem(filename: f,
-                                info: ClipOverlay.info(for: ball, match: match, lookup: lookup))
+                                info: ClipOverlay.info(for: ball, match: match, lookup: lookup, focus: filter.focus))
             }
         }
     }
 
-    private func toggleFilter(_ tag: HighlightTag) {
-        if filterTags.contains(tag) { filterTags.remove(tag) } else { filterTags.insert(tag) }
+    // MARK: - Results bar
+
+    /// "12 balls · 7 clips" with Play (swipe through the filtered clips) and Build Reel.
+    @ViewBuilder
+    private var resultsBar: some View {
+        let balls = allDeliveries.filter(matchesFilter)
+        let clips = balls.filter { ClipStore.clipExists($0.clipFilename) }
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(balls.count) ball\(balls.count == 1 ? "" : "s")").font(.subheadline.weight(.semibold))
+                Text(builder.isBuilding ? (builder.statusMessage ?? "Building…")
+                     : "\(clips.count) clip\(clips.count == 1 ? "" : "s")")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .monospacedDigit()
+            Spacer()
+            Button { playing = clipPlaylist.first } label: {
+                Label("Play", systemImage: "play.fill")
+            }
+            .buttonStyle(.bordered)
+            .disabled(clips.isEmpty)
+            Button { buildReel(from: clips) } label: {
+                if builder.isBuilding {
+                    ProgressView().frame(minWidth: 70)
+                } else {
+                    Label("Build Reel", systemImage: "film.stack")
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(clips.isEmpty || builder.isBuilding)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func buildReel(from deliveries: [Delivery]) {
+        let clips = builder.reelClips(from: deliveries, match: match, lookup: lookup, focus: filter.focus)
+        let name = filter.reelName(match: match, lookup: lookup)
+        let cards = ReelCards.forMatch(match, title: filter.reelTitle(match: match, lookup: lookup),
+                                       figures: filter.figures(allDeliveries, lookup: lookup))
+        Task {
+            if let url = await builder.buildReel(clips: clips, name: name, cards: cards) {
+                builtReel = PlayableURL(url: url)
+            }
+        }
     }
 
     // MARK: - Over summary
@@ -150,7 +208,7 @@ struct CommentaryView: View {
             if hasClip {
                 Button {
                     playing = ClipItem(filename: ball.clipFilename!,
-                                       info: ClipOverlay.info(for: ball, match: match, lookup: lookup))
+                                       info: ClipOverlay.info(for: ball, match: match, lookup: lookup, focus: filter.focus))
                 } label: {
                     Image(systemName: "play.circle.fill").font(.title2)
                 }
@@ -158,6 +216,16 @@ struct CommentaryView: View {
             }
         }
         .padding(.vertical, 2)
+        .swipeActions(edge: .leading) {
+            if !ball.isRetirement {
+                Button { editing = ball } label: { Label("Edit", systemImage: "pencil") }.tint(.orange)
+            }
+        }
+        .contextMenu {
+            if !ball.isRetirement {
+                Button { editing = ball } label: { Label("Edit Ball", systemImage: "pencil") }
+            }
+        }
     }
 
     // MARK: - Grouping
@@ -200,7 +268,10 @@ struct CommentaryView: View {
 
 struct ClipItem: Identifiable {
     let filename: String
-    let info: OverlayInfo
+    /// Match overlay (score chips + reveal); nil for nets clips.
+    let info: OverlayInfo?
+    /// Plain caption shown when there's no match overlay (nets: "#3  Kohli ← Bumrah").
+    var caption: String? = nil
     var id: String { filename }
 }
 
@@ -215,6 +286,9 @@ final class LoopingPlayer: ObservableObject {
     func start(url: URL) {
         // Called again when swiping between clips — drop the previous item's observer.
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        // Play clip sound even with the ring/silent switch off (capture is never running
+        // here: it stops when the scoring / nets screen goes away).
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         let playerItem = AVPlayerItem(url: url)
         player.replaceCurrentItem(with: playerItem)
         player.actionAtItemEnd = .none
@@ -264,9 +338,20 @@ struct ClipPlayerView: View {
                     // .id ties the overlay to both the clip and the loop pass, so the
                     // reveal sequence (before-score → result) replays after every swipe
                     // and every loop. The delay stretches with slow-motion.
-                    ClipOverlayView(info: item.info,
-                                    revealDelay: SettingsStore.shared.overlayRevealDelay / Double(controller.rate))
-                        .id("\(index)-\(controller.loopCount)")
+                    if let info = item.info {
+                        ClipOverlayView(info: info,
+                                        revealDelay: SettingsStore.shared.overlayRevealDelay / Double(controller.rate))
+                            .id("\(index)-\(controller.loopCount)")
+                    }
+                }
+                .overlay(alignment: .top) {
+                    if item.info == nil, let caption = item.caption {
+                        Text(caption)
+                            .font(.headline).foregroundStyle(.white)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(.black.opacity(0.5), in: Capsule())
+                            .padding(.top, 16)
+                    }
                 }
                 .overlay(alignment: .bottom) { swipeHint }
                 .ignoresSafeArea(edges: .bottom)
@@ -356,8 +441,13 @@ struct ClipPlayerView: View {
     }
 
     private func prepareShare() async {
+        guard let info = item.info else {
+            // Nets clips have no caption to burn in — share the file as recorded.
+            shareURL = PlayableURL(url: ClipStore.url(forClip: item.filename))
+            return
+        }
         isPreparingShare = true
-        let clip = ReelClip(url: ClipStore.url(forClip: item.filename), info: item.info)
+        let clip = ReelClip(url: ClipStore.url(forClip: item.filename), info: info)
         if let url = await HighlightBuilder.shared.exportCaptionedClip(clip) {
             shareURL = PlayableURL(url: url)
         }

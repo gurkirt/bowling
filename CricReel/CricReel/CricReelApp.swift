@@ -11,7 +11,8 @@ struct CricReelApp: App {
     let container: ModelContainer
 
     init() {
-        let schema = Schema([Player.self, Team.self, Match.self, Innings.self, Delivery.self])
+        let schema = Schema([Player.self, Team.self, Match.self, Innings.self, Delivery.self,
+                             NetSession.self, NetDelivery.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
             container = try ModelContainer(for: schema, configurations: config)

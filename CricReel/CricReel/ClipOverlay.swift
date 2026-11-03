@@ -31,22 +31,31 @@ enum OverlayAccent {
     }
 }
 
+/// One white chip in the score strip; flips from `before` to `after` at the result reveal.
+struct OverlayChip: Hashable {
+    let before: String
+    let after: String
+    init(_ before: String, _ after: String? = nil) {
+        self.before = before
+        self.after = after ?? before
+    }
+    func text(revealed: Bool) -> String { revealed ? after : before }
+}
+
+/// One corner of the score strip: a bold title chip ("KW", "Joys") over smaller chips.
+struct OverlaySide: Hashable {
+    let title: String
+    let chips: [OverlayChip]
+    static let empty = OverlaySide(title: "", chips: [])
+    var isEmpty: Bool { title.isEmpty && chips.isEmpty }
+}
+
 /// Everything needed to caption one delivery's clip. The score strip renders as white
-/// chips: [accent bar][team][score][overs] … [opponent][opponent score]. Score and overs
-/// both flip from "before" to "after" at the result reveal.
+/// chips: team over [score][overs] on the left, opponent on the right — or, when a reel
+/// follows a player, that batter's / bowler's running figures instead.
 struct OverlayInfo {
-    /// Batting team reel name, e.g. "KW".
-    let battingTeam: String
-    /// "12/1" before / after this ball.
-    let scoreBefore: String
-    let scoreAfter: String
-    /// "2.3/20" (overs bowled / innings overs) before / after this ball.
-    let oversBefore: String
-    let oversAfter: String
-    /// Opponent reel name, e.g. "ZMA".
-    let opponent: String
-    /// Opponent's total in the chase ("120/6"); nil in the first innings.
-    let opponentScore: String?
+    let left: OverlaySide
+    let right: OverlaySide
     /// "Bumrah → Kohli" — shown until the reveal.
     let delivery: String
     /// Big centre reveal: "4" / "6" / "•" / "Wd2" for runs, dismissal name for wickets.
@@ -54,18 +63,29 @@ struct OverlayInfo {
     let accent: OverlayAccent
 }
 
+/// Which player(s) a clip's strip follows. Empty = the usual team scores.
+struct OverlayFocus: Equatable {
+    var batterID: UUID?
+    var bowlerID: UUID?
+    static let none = OverlayFocus()
+    var isEmpty: Bool { batterID == nil && bowlerID == nil }
+}
+
 enum ClipOverlay {
 
-    static func info(for d: Delivery, match: Match, lookup: PlayerLookup) -> OverlayInfo {
-        let score = scoreParts(for: d, match: match)
+    static func info(for d: Delivery, match: Match, lookup: PlayerLookup,
+                     focus: OverlayFocus = .none) -> OverlayInfo {
+        let left: OverlaySide, right: OverlaySide
+        if focus.isEmpty {
+            (left, right) = teamSides(for: d, match: match)
+        } else {
+            let sides = [focus.batterID.map { batterSide($0, at: d, lookup: lookup) },
+                         focus.bowlerID.map { bowlerSide($0, at: d, lookup: lookup) }].compactMap { $0 }
+            left = sides[0]
+            right = sides.count > 1 ? sides[1] : .empty
+        }
         return OverlayInfo(
-            battingTeam: score.team,
-            scoreBefore: score.before,
-            scoreAfter: score.after,
-            oversBefore: score.oversBefore,
-            oversAfter: score.oversAfter,
-            opponent: score.opponent,
-            opponentScore: score.opponentScore,
+            left: left, right: right,
             delivery: "\(lookup.reel(d.bowlerID)) → \(lookup.reel(d.strikerID))",
             result: d.isWicket ? DeliveryFormatting.outcome(d) : DeliveryFormatting.badge(d),
             accent: accent(for: d))
@@ -78,6 +98,41 @@ enum ClipOverlay {
             if d.runsOffBat == 6 { return .six }
         }
         return .neutral
+    }
+
+    /// Balls of this innings up to `d` — before (excluding) and after (including) it.
+    private static func inningsSoFar(_ d: Delivery) -> (before: [Delivery], after: [Delivery]) {
+        let balls = d.innings?.orderedDeliveries ?? [d]
+        return (balls.filter { $0.sequence < d.sequence }, balls.filter { $0.sequence <= d.sequence })
+    }
+
+    /// Batter's running score in this innings: "28 (17)" and "3×4 · 1×6".
+    static func batterSide(_ id: UUID, at d: Delivery, lookup: PlayerLookup) -> OverlaySide {
+        let so = inningsSoFar(d)
+        let b = StatsBuilder.batting(from: so.before)[id] ?? BattingLine(playerID: id)
+        let a = StatsBuilder.batting(from: so.after)[id] ?? BattingLine(playerID: id)
+        var chips = [OverlayChip(FiguresText.score(b), FiguresText.score(a))]
+        if a.fours + a.sixes > 0 { chips.append(OverlayChip(FiguresText.boundaries(b), FiguresText.boundaries(a))) }
+        return OverlaySide(title: lookup.reel(id), chips: chips)
+    }
+
+    /// Bowler's running figures in this innings: "2-14" and "2.3 ov".
+    static func bowlerSide(_ id: UUID, at d: Delivery, lookup: PlayerLookup) -> OverlaySide {
+        let so = inningsSoFar(d)
+        let b = StatsBuilder.bowling(from: so.before)[id] ?? BowlingLine(playerID: id)
+        let a = StatsBuilder.bowling(from: so.after)[id] ?? BowlingLine(playerID: id)
+        return OverlaySide(title: lookup.reel(id), chips: [
+            OverlayChip("\(b.wickets)-\(b.runsConceded)", "\(a.wickets)-\(a.runsConceded)"),
+            OverlayChip("\(b.oversDisplay) ov", "\(a.oversDisplay) ov"),
+        ])
+    }
+
+    /// Team score strip: [team] over [score][overs] · [opponent] over [opponent total in a chase].
+    static func teamSides(for d: Delivery, match: Match) -> (OverlaySide, OverlaySide) {
+        let score = scoreParts(for: d, match: match)
+        return (OverlaySide(title: score.team, chips: [OverlayChip(score.before, score.after),
+                                                       OverlayChip(score.oversBefore, score.oversAfter)]),
+                OverlaySide(title: score.opponent, chips: score.opponentScore.map { [OverlayChip($0)] } ?? []))
     }
 
     /// Chip contents for the score strip. Overs count only advances for legal
@@ -180,24 +235,29 @@ struct ClipOverlayView: View {
         info.accent == .neutral ? .white : info.accent.color
     }
 
-    /// Two rows each side, inset toward the middle: team name (bigger) on top,
-    /// score + overs boxes beneath it; opponent mirrored on the right.
+    /// Two rows each side, inset toward the middle: title (bigger) on top, smaller
+    /// chips beneath it; the right side mirrored.
     private var scoreStrip: some View {
         HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 5) {
-                chip(info.battingTeam, font: .title3.weight(.bold))
-                HStack(spacing: 5) {
-                    chip(revealed ? info.scoreAfter : info.scoreBefore, font: .callout.weight(.semibold))
-                    chip(revealed ? info.oversAfter : info.oversBefore, font: .callout.weight(.semibold))
-                }
-            }
+            side(info.left, alignment: .leading)
             Spacer(minLength: 10)
-            VStack(alignment: .trailing, spacing: 5) {
-                chip(info.opponent, font: .title3.weight(.bold))
-                if let s = info.opponentScore { chip(s, font: .callout.weight(.semibold)) }
-            }
+            side(info.right, alignment: .trailing)
         }
         .padding(.horizontal, 28)
+    }
+
+    @ViewBuilder
+    private func side(_ side: OverlaySide, alignment: HorizontalAlignment) -> some View {
+        if !side.isEmpty {
+            VStack(alignment: alignment, spacing: 5) {
+                chip(side.title, font: .title3.weight(.bold))
+                HStack(spacing: 5) {
+                    ForEach(side.chips, id: \.self) { c in
+                        chip(c.text(revealed: revealed), font: .callout.weight(.semibold))
+                    }
+                }
+            }
+        }
     }
 
     private func chip(_ text: String, font: Font) -> some View {

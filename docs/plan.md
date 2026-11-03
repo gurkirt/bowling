@@ -1,6 +1,138 @@
-# Plan: CricReel — Standalone Cricket Scoring App
+# Plan: CricReel — Cricket Scoring + Nets App
 
 ## Goal
+**CricReel** is the one app: local cricket scoring with auto-captured delivery clips, ball-by-ball
+replay, player journeys and highlight reels — plus (being added now) a **Nets mode** that replaces
+the separate CriClips app. Development-mode app: one phone (mine), not shared, not on the App
+Store, so schema resets and manual data pulls are acceptable for now. Backend/cloud remains
+Phase 2 (design only).
+
+---
+
+# Roadmap (updated 2026-10-23)
+
+Rough effort: S = hours, M = a day or two, L = several days.
+
+## NOW — current batch, in order
+
+Status (2026-10-23): all items below are implemented, build and pass unit tests (28), except
+J8 (delete `criclips/` after a real nets session). Still to verify on a phone: nets capture with
+the camera, telemetry over a full session, reel title cards in an exported reel. Also added:
+assign a player to team squads from the Players tab (player edit screen + Add Player sheet).
+
+### 1. J — Fold CriClips into CricReel as Nets mode (top of the pile)
+Retire the separate CriClips app. The capture core is already shared code: `CameraManager`,
+`ModelProcessor`, `VideoWriter`, `StumpCalibration` and `RecordingConfiguration` exist in both
+projects (`StumpCalibration` is byte-identical), so the work is the nets workflow + UI, not the
+engine.
+
+Nets session flow:
+- [x] J1 (S) Start a **Nets session** from the home screen (alongside Matches). Pick the
+  **net squad** — the players present today — from the player pool or by loading a team's squad.
+- [x] J2 (M) **Assign the batter** at the crease; change batter at any time (rotation through the
+  squad). Every captured delivery is tagged with the current batter.
+- [x] J3 (M) **Bowler tagging is optional**, the user decides per session:
+  - *Batter only* — no bowler tags (one bowler, or nobody cares who bowled).
+  - *Tag bowlers* — select the bowlers in rotation; one-tap chips to set who is bowling next,
+    or auto-advance through the bowler list after each delivery (with a quick correction tap).
+- [x] J4 (S) Capture loop reuses the match pipeline (stump calibration, trigger, pre/post
+  clip, cooldown, pause button, keep-awake). No scoring sheet — clips save straight to the
+  session with a beep (also gives us B1 for free).
+- [x] J5 (M) **Review**: per session, filter clips by batter / bowler; swipe through with the
+  existing replay player (slow motion 0.5× / 0.25×), share, save to Photos, delete
+  (port the useful parts of CriClips' `ClipsView`: multi-select, save-to-Photos, share).
+- [x] J6 (S) Data model: `NetSession` (date, venue?, squad, bowlerTagging on/off) →
+  `NetDelivery` (timestamp, batterID, bowlerID?, clipFilename). Kept separate from match
+  `Delivery` so match stats/journeys are untouched.
+- [x] J7 (S) Move CriClips' **model parity check** (`TestFramesView`, Python reference scores)
+  into a *Developer* section of CricReel Settings — it's our guard on train/deploy parity.
+- [ ] J8 (S) Delete `criclips/` once nets mode has been used for a real session on device.
+- Open: per-ball quick tags in nets (e.g. "beaten / edged / middled") — later if wanted.
+
+### 2. K — Session telemetry: temperature, battery, usage (dev mode) — NEW
+Log how the phone behaves over a real match / nets session, export it, and analyse it here.
+- [x] K1 (M) Sampler during Score Live and Nets (every ~10 s, plus on events): session type,
+  elapsed time, battery level, charging state, Low Power Mode, `ProcessInfo.thermalState`,
+  screen brightness, camera on/off, CNN on/off, capture resolution/fps, frames captured,
+  inferences run, triggers, clips saved/discarded, cooldown/pause state, app CPU % and memory
+  (`task_info`).
+- [x] K2 (S) Event log: trigger, clip saved, clip discarded, cooldown start/end, manual pause,
+  thermal-state change, low-battery, app background/foreground.
+- [x] K3 (S) Per-session CSV/JSONL saved in Documents; export via share sheet (AirDrop to the Mac)
+  and list past sessions in Settings → Developer.
+- [x] K4 (S) Enable Finder/Files access to the app's Documents (`UIFileSharingEnabled` +
+  `LSSupportsOpeningDocumentsInPlace`) so clips, reels and logs can be pulled off the phone in
+  bulk. Note: **not enabled today** in either app — the only way out now is per-clip share.
+- Limits to know: iOS gives **no temperature in °C and no power in watts** to apps. We get the
+  4-level thermal state (nominal / fair / serious / critical) and battery % at 1 % steps, so drain
+  is measured as %/hour over long sessions (test unplugged, ≥ 30 min). Optional extra: MetricKit
+  daily payloads (CPU/GPU time, display, energy-related aggregates).
+- Feeds G2 later (throttle the model when hot).
+
+### 3. C — Faster setup
+- [x] C1 (S) Paste a squad list (one name per line or comma-separated, e.g. from WhatsApp) to
+  add many players to a team at once.
+- [x] C2 (S) Fill reel names automatically as you type: first name for players (≤ 8–12),
+  initials for teams (≤ 6), still editable. Logic exists in `TeamListView.reelName(for:)`.
+- [x] C3 (S) Add a new player directly from the lineup picker / team edit screen.
+- [x] C4 (S) Remember the last match format (overs, players, extras, bowler quotas) as defaults.
+- [x] C5 (S) "Rematch" on a finished match: copies teams, lineups and format into a new match.
+
+### 4. H — Club-cricket rules and corrections
+- [x] H5 (S) Enforce "Min bowlers" when picking the next bowler (saved today, not enforced in
+  `MatchScoring.eligibleBowlers`).
+- [x] H1 (S) Retired hurt (not out, can return) and retired out.
+- [x] H4 (S) Change a batter mid-over (injury, wrong batter entered).
+- [x] H2 (M) Last-man-stands option.
+- [x] H3 (L) Edit any past ball, not just undo the last one.
+
+### 5. F — Sharing
+- [x] F1 (S) Share the scorecard as text or an image (for WhatsApp groups).
+- [x] F4 (S) Option to save reels to Photos automatically.
+- [x] F2 (M) Reel opening card (teams, date, venue) and closing result card, with the app logo.
+- [x] F3 (M) Per-player reels from Journeys ("all my boundaries / wickets").
+
+## LATER — next iterations
+
+### Two-phone setup + never lose a delivery (one project)
+These belong together: once the camera phone is separate from the scoring phone, the camera
+phone can record continuously and nothing is dropped while a ball is being scored.
+- [ ] B2 (L) Second phone as remote score pad (MultipeerConnectivity) or Apple Watch; camera phone
+  stays on the tripod.
+- [ ] A1 (M) Keep detecting while a ball is being scored; queue unscored clips ("2 balls to
+  score") instead of dropping them (today: camera stops while the entry sheet is open —
+  `ScoringView.shouldCapture` — and `handleClipSaved` drops a clip that arrives meanwhile).
+- [ ] A2 (S) "Clip that" button for deliveries the model misses (saves the ring buffer via
+  `VideoWriter.triggerRecording()`).
+- [ ] B1 (S) Beep + vibration on capture (arrives early via nets mode, J4).
+
+### I — Use scoring to improve the model
+Deferred: while it's one phone in dev mode, videos can be pulled off manually (K4 makes this
+bulk). Revisit when misses become frequent.
+- [ ] I1 (M) Export labelled clips: scored clips = positives, discarded = false triggers, hand-added
+  balls = misses (keep the pre-trigger buffer for those); include the stump box, in a form
+  `stump_training_set.py` can take.
+- Model ideas parked from the 2026-10 discussion: person-centric pipeline (track people →
+  per-track crop + pose features → small temporal head); train on the labelled release frame as
+  dense targets; non-bowler tracks as free hard negatives; SAM 3 for track annotation; measure
+  per-delivery recall at a fixed false-triggers-per-over budget.
+
+### Not scheduled
+- **D. Calibration that doesn't nag** — D1 calibrate once per match ("camera hasn't moved"),
+  D2 warn when stumps are too small, D3 zoom in calibration, D4 tilt level.
+- **E. Protect users' data** — E1 versioned SwiftData migrations, E2 export/backup, E3 delete a
+  match's clips with the match, E4 storage screen. Needed before anyone else uses the app; not
+  now (single dev phone).
+- **G. Match-day conditions** — G1 sunlight mode, G2 thermal throttling (after K data),
+  G3 dim screen on tripod.
+- **Ball speed** — 240 fps capture + locked short exposure; time release → arrival over the known
+  pitch length. LiDAR ruled out (sunlight, sparse sampling, temporal smoothing).
+
+---
+
+# History
+
+## Original goal (Phase 0/1)
 Build **CricReel**, a NEW standalone iOS app (separate Xcode project) that reuses only the bowling-action trigger + clip-writing core from CriClips. CriClips stays untouched. CricReel adds full local cricket scoring: create matches, teams from a local player pool, score ball-by-ball, auto-link trigger clips to each ball (graceful FP/FN), browse commentary + replay any ball, track per-player journeys, and async end-of-over + on-demand highlight reels. Backend/cloud is Phase 2 (design for scale, don't build yet).
 
 ## Confirmed decisions
@@ -128,79 +260,4 @@ Let's keep it as it now, I have few more things to correct in the App
 9. Issue in overlay, in highlight we are pasting text on previous text. Also make use of reel name of Team and Players. Show each team score like in miniscoreboard in first line, second line deleivery number and who to whom, next line outcome runs or wicket type. Third line should be number and only type of out, do not add OUT for wicket just the Dismissal type. Maybe we can use more contrast in overlay white is mixing with background which is bright sometimes green or brown or blue for sky. 
  
 Status (2026-10-23): items 0–9 above appear implemented in the current code, except that
-"Min bowlers" is saved with the match but `MatchScoring.eligibleBowlers` doesn't enforce it (H5 below).
-
-## Phase 1.5 — Ease-of-use ideas (proposed 2026-10-23, edit before implementing)
-
-Delete what you don't want, edit the rest, tick what's approved. Rough effort: S = hours,
-M = a day or two, L = several days.
-
-### A. Never lose a delivery
-- [ ] A1 (M) Keep detecting while a ball is being scored. Today the camera stops while the
-  ball-entry sheet is open (`ScoringView.shouldCapture`), and a clip that finishes while it's
-  open is dropped (`ScoringView.handleClipSaved`). Queue unscored clips with a "2 balls to
-  score" badge and score them in order.
-- [ ] A2 (S) "Clip that" button for deliveries the model misses: saves the last few seconds
-  via `VideoWriter.triggerRecording()`; the clip then goes through the normal scoring flow.
-
-### B. Scorer away from the phone
-- [ ] B1 (S) Beep + vibration when a delivery is captured, so the scorer knows without looking.
-- [ ] B2 (L) Remote score pad on a second phone (MultipeerConnectivity) or an Apple Watch: the
-  camera phone records on the tripod, the scorer enters outcomes on their own device.
-
-### C. Faster setup
-- [ ] C1 (S) Paste a squad list (one name per line or comma-separated, e.g. from WhatsApp) to
-  add many players to a team at once.
-- [ ] C2 (S) Fill reel names automatically as you type: first name for players (≤12), initials
-  for teams (≤6), still editable. The logic exists in `TeamListView.reelName(for:)`.
-- [ ] C3 (S) Add a new player from the lineup picker / team edit screen.
-- [ ] C4 (S) Remember the last match format (overs, players, extras, bowler quotas) as defaults.
-- [ ] C5 (S) "Rematch" on a finished match: copies teams, lineups and format into a new match.
-
-### D. Calibration that doesn't nag
-- [ ] D1 (M) Calibrate once per match. On re-entering Score Live, show the last calibration
-  frame faintly over the live view with one button, "Camera hasn't moved"; full calibration
-  only if it has.
-- [ ] D2 (S) Warn when the stumps are too small (crops are sized from stump height, so small
-  stumps mean blurry crops): "zoom in or move closer".
-- [ ] D3 (M) Zoom control in calibration (only the wide camera is used today, no zoom).
-- [ ] D4 (S) Tilt level (CoreMotion) so the stump base line can be made horizontal.
-
-### E. Protect users' data (before anyone outside the team uses it)
-- [ ] E1 (M) Replace the "delete the database when the schema changes" fallback in
-  `CricReelApp.init` with versioned SwiftData migrations.
-- [ ] E2 (M) Export / backup of matches (optionally with clips).
-- [ ] E3 (S) Delete a match's clips and reels when the match is deleted (they stay in
-  Documents today).
-- [ ] E4 (M) Storage screen: space used per match; "keep highlights only" after a match.
-
-### F. Sharing
-- [ ] F1 (S) Share the scorecard as text or an image (for WhatsApp groups).
-- [ ] F2 (M) Reel opening card (teams, date, venue) and closing result card, with the app logo.
-- [ ] F3 (M) Per-player reels from Journeys ("all my boundaries / wickets").
-- [ ] F4 (S) Option to save reels to Photos automatically (the Photos permission text is in
-  the project but unused).
-
-### G. Match-day conditions
-- [ ] G1 (S) High-contrast "sunlight" mode with larger text.
-- [ ] G2 (M) Watch `ProcessInfo.thermalState` and battery: warn when the phone is hot and run
-  the model less often (e.g. every 2nd frame) until it cools.
-- [ ] G3 (S) Dim the screen while watching on a tripod; full brightness on touch.
-
-### H. Club-cricket rules and corrections
-- [ ] H1 (S) Retired hurt (not out, can return) and retired out.
-- [ ] H2 (M) Last-man-stands option.
-- [ ] H3 (L) Edit any past ball, not just undo the last one.
-- [ ] H4 (S) Change a batter mid-over (injury, wrong batter entered).
-- [ ] H5 (S) Enforce "Min bowlers" when picking the next bowler.
-
-### I. Use scoring to improve the model
-- [ ] I1 (M) Export labelled clips: scored clips are positives, discarded clips are false
-  triggers, balls added by hand are misses; include the stump box, in a form
-  `stump_training_set.py` can take.
-
-### J. CriClips
-- [ ] J1 (L) Fold CriClips into CricReel as a "Nets mode" (record each ball per bowler, no
-  scoring, slow-motion review) and retire the separate app.
-
-Suggested first batch: A1, A2, B1, C1, C5, and E1 before outside users.
+"Min bowlers" is saved with the match but `MatchScoring.eligibleBowlers` doesn't enforce it (H5 in the roadmap).

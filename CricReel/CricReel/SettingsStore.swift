@@ -36,6 +36,8 @@ final class SettingsStore: ObservableObject {
     @Published var preTriggerDuration: Double { didSet { persist() } }
     @Published var postTriggerDuration: Double { didSet { persist() } }
     @Published var cooldownDuration: Double { didSet { persist() } }
+    /// Record microphone sound with each clip.
+    @Published var recordAudio: Bool { didSet { persist() } }
 
     // Detection tuning
     @Published var scoreThreshold: Double { didSet { persist() } }
@@ -46,6 +48,11 @@ final class SettingsStore: ObservableObject {
     /// appears. Capped at 1s before the clip ends when burned in.
     @Published var overlayRevealDelay: Double { didSet { persist() } }
 
+    /// Save every finished highlight reel to the Photos library.
+    @Published var autoSaveReelsToPhotos: Bool { didSet { persist() } }
+    /// Dev mode: log battery/thermal/CPU during Score Live and Nets (Settings → Developer).
+    @Published var recordTelemetry: Bool { didSet { persist() } }
+
     private let d = UserDefaults.standard
 
     private init() {
@@ -55,10 +62,23 @@ final class SettingsStore: ObservableObject {
         preTriggerDuration = d.object(forKey: "pre") as? Double ?? 1.0
         postTriggerDuration = d.object(forKey: "post") as? Double ?? 2.0
         cooldownDuration = d.object(forKey: "cool") as? Double ?? 2.0
-        scoreThreshold = d.object(forKey: "thr") as? Double ?? 0.5
+        recordAudio = d.object(forKey: "audio") as? Bool ?? true
+        // 0.4 since 2026-10: at 0.5 round-the-wicket bowlers were missed (replay of a match).
+        // A threshold still at the old 0.5 default moves to 0.4 once; any other value is kept.
+        var threshold = d.object(forKey: "thr") as? Double ?? 0.4
+        if !d.bool(forKey: "thrMigrated04") {
+            if abs(threshold - 0.5) < 0.001 {
+                threshold = 0.4
+                d.set(threshold, forKey: "thr")
+            }
+            d.set(true, forKey: "thrMigrated04")
+        }
+        scoreThreshold = threshold
         windowSize = d.object(forKey: "win") as? Int ?? 8
         requiredActionCount = d.object(forKey: "req") as? Int ?? 4
         overlayRevealDelay = d.object(forKey: "overlayDelay") as? Double ?? 1.0
+        autoSaveReelsToPhotos = d.object(forKey: "autoSaveReels") as? Bool ?? false
+        recordTelemetry = d.object(forKey: "telemetry") as? Bool ?? true
     }
 
     private func persist() {
@@ -68,10 +88,13 @@ final class SettingsStore: ObservableObject {
         d.set(preTriggerDuration, forKey: "pre")
         d.set(postTriggerDuration, forKey: "post")
         d.set(cooldownDuration, forKey: "cool")
+        d.set(recordAudio, forKey: "audio")
         d.set(scoreThreshold, forKey: "thr")
         d.set(windowSize, forKey: "win")
         d.set(requiredActionCount, forKey: "req")
         d.set(overlayRevealDelay, forKey: "overlayDelay")
+        d.set(autoSaveReelsToPhotos, forKey: "autoSaveReels")
+        d.set(recordTelemetry, forKey: "telemetry")
     }
 
     var recordingConfiguration: RecordingConfiguration {

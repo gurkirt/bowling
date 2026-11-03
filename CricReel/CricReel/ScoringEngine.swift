@@ -28,6 +28,7 @@ struct DeliveryData {
     var strikerAfterID: UUID?
     var nonStrikerAfterID: UUID?
     var newBatterID: UUID?
+    var dismissedPlayerID: UUID? = nil
 }
 
 extension DeliveryData {
@@ -44,7 +45,8 @@ extension DeliveryData {
                   isWicket: d.isWicket,
                   strikerAfterID: d.strikerAfterID,
                   nonStrikerAfterID: d.nonStrikerAfterID,
-                  newBatterID: d.newBatterID)
+                  newBatterID: d.newBatterID,
+                  dismissedPlayerID: d.dismissedPlayerID)
     }
 }
 
@@ -59,6 +61,9 @@ struct InningsRules {
     var lineupSize: Int
     /// Target to chase (first-innings total + 1). nil for the first innings.
     var target: Int?
+    /// Last man stands: the side is all out only when every batter is out; the last
+    /// batter bats alone (no non-striker, no strike rotation).
+    var lastManStands: Bool = false
 }
 
 /// What the scorer chose for a single delivery, before it becomes a `Delivery`.
@@ -139,9 +144,33 @@ enum ScoringEngine {
                              deliveries: [DeliveryData],
                              rules: InningsRules,
                              openers: (striker: UUID, nonStriker: UUID?)? = nil) -> InningsState {
-        var state = InningsState()
-        guard !battingOrder.isEmpty else { return state }
+        guard !battingOrder.isEmpty else { return InningsState() }
+        var state = initialState(battingOrder: battingOrder, openers: openers)
+        for d in deliveries.sorted(by: { $0.sequence < $1.sequence }) {
+            apply(d, to: &state, rules: rules)
+            if state.isInningsComplete { break }
+        }
+        return state
+    }
 
+    /// The state BEFORE each delivery, in sequence order (replays past innings completion,
+    /// so every delivery gets one). Used to re-number and re-attribute balls after an edit.
+    static func preStates(battingOrder: [UUID],
+                          deliveries: [DeliveryData],
+                          rules: InningsRules,
+                          openers: (striker: UUID, nonStriker: UUID?)? = nil) -> [InningsState] {
+        var state = initialState(battingOrder: battingOrder, openers: openers)
+        var result: [InningsState] = []
+        for d in deliveries.sorted(by: { $0.sequence < $1.sequence }) {
+            result.append(state)
+            apply(d, to: &state, rules: rules)
+        }
+        return result
+    }
+
+    private static func initialState(battingOrder: [UUID],
+                                     openers: (striker: UUID, nonStriker: UUID?)?) -> InningsState {
+        var state = InningsState()
         if let openers {
             state.strikerID = openers.striker
             state.nonStrikerID = openers.nonStriker
@@ -149,49 +178,63 @@ enum ScoringEngine {
             state.strikerID = battingOrder.first
             state.nonStrikerID = battingOrder.count > 1 ? battingOrder[1] : nil
         }
-
-        for d in deliveries.sorted(by: { $0.sequence < $1.sequence }) {
-            state.justCompletedOver = false
-            state.totalRuns += d.runsOffBat + d.extraRuns
-            if d.isWicket { state.wickets += 1 }
-
-            var overCompleted = false
-            if d.isLegalDelivery {
-                state.legalBalls += 1
-                state.ballsThisOver += 1
-                if state.ballsThisOver >= rules.ballsPerOver { overCompleted = true }
-            }
-
-            if let sa = d.strikerAfterID {
-                // Explicit post-state (wickets, run-outs, manual corrections).
-                state.strikerID = sa
-                state.nonStrikerID = d.nonStrikerAfterID
-            } else {
-                if d.physicalRuns % 2 == 1 { swapStrike(&state) }
-                if overCompleted { swapStrike(&state) }
-            }
-
-            if overCompleted {
-                state.ballsThisOver = 0
-                state.oversCompleted += 1
-                state.justCompletedOver = true
-            }
-
-            state.isAllOut = state.wickets >= max(0, rules.lineupSize - 1)
-            if let target = rules.target, state.totalRuns >= target { state.targetReached = true }
-            state.isInningsComplete = state.isAllOut
-                || state.oversCompleted >= rules.oversLimit
-                || state.targetReached
-            if state.isInningsComplete { break }
-        }
-
         return state
     }
 
+    /// Advance `state` by one delivery.
+    static func apply(_ d: DeliveryData, to state: inout InningsState, rules: InningsRules) {
+        state.justCompletedOver = false
+        state.totalRuns += d.runsOffBat + d.extraRuns
+        if d.isWicket { state.wickets += 1 }
+
+        var overCompleted = false
+        if d.isLegalDelivery {
+            state.legalBalls += 1
+            state.ballsThisOver += 1
+            if state.ballsThisOver >= rules.ballsPerOver { overCompleted = true }
+        }
+
+        if let sa = d.strikerAfterID {
+            // Explicit post-state (wickets, run-outs, retirements, manual corrections).
+            state.strikerID = sa
+            state.nonStrikerID = d.nonStrikerAfterID
+        } else {
+            if d.physicalRuns % 2 == 1 { swapStrike(&state) }
+            if overCompleted { swapStrike(&state) }
+        }
+
+        if overCompleted {
+            state.ballsThisOver = 0
+            state.oversCompleted += 1
+            state.justCompletedOver = true
+        }
+
+        let allOutAt = rules.lastManStands ? rules.lineupSize : rules.lineupSize - 1
+        state.isAllOut = state.wickets >= max(0, allOutAt)
+        if let target = rules.target, state.totalRuns >= target { state.targetReached = true }
+        state.isInningsComplete = state.isAllOut
+            || state.oversCompleted >= rules.oversLimit
+            || state.targetReached
+    }
+
+    /// Swap ends — a no-op when one batter is batting alone (last man stands).
     private static func swapStrike(_ state: inout InningsState) {
+        guard state.nonStrikerID != nil else { return }
         let s = state.strikerID
         state.strikerID = state.nonStrikerID
         state.nonStrikerID = s
+    }
+
+    /// Batters who can come in next: not at the crease and not out. Batters yet to appear
+    /// come first (in batting order), then anyone who retired hurt and may return.
+    static func availableBatters(battingOrder: [UUID], deliveries: [DeliveryData],
+                                 state: InningsState,
+                                 openers: (striker: UUID, nonStriker: UUID?)? = nil) -> [UUID] {
+        let atCrease = Set([state.strikerID, state.nonStrikerID].compactMap { $0 })
+        let out = Set(deliveries.filter(\.isWicket).compactMap { $0.dismissedPlayerID ?? $0.strikerID })
+        let appeared = appearedBatters(battingOrder: battingOrder, deliveries: deliveries, openers: openers)
+        let candidates = battingOrder.filter { !atCrease.contains($0) && !out.contains($0) }
+        return candidates.filter { !appeared.contains($0) } + candidates.filter { appeared.contains($0) }
     }
 
     /// Batters who have appeared at the crease (openers + everyone brought in on a wicket).

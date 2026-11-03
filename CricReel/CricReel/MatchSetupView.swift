@@ -15,20 +15,48 @@ struct MatchSetupView: View {
     @Query(sort: \Team.name) private var teams: [Team]
 
     var onCreated: (Match) -> Void
+    private let isRematch: Bool
 
     @State private var teamA: Team?
     @State private var teamB: Team?
     @State private var venue = ""
-    @State private var overs = 6
-    @State private var playersPerSide = 11
-    @State private var runsPerWide = 1
-    @State private var runsPerNoBall = 1
-    @State private var maxOversPerBowler = 0
-    @State private var minBowlers = 2
+    @State private var overs: Int
+    @State private var playersPerSide: Int
+    @State private var runsPerWide: Int
+    @State private var runsPerNoBall: Int
+    @State private var maxOversPerBowler: Int
+    @State private var minBowlers: Int
+    @State private var lastManStands: Bool
     @State private var lineupA: [Player] = []
     @State private var lineupB: [Player] = []
     @State private var tossWinnerIsA = true
     @State private var tossDecision: TossDecision = .bat
+
+    /// New match with the last-used format; or, with `rematch`, a copy of that match's
+    /// teams, playing XIs, venue and format (toss is decided again).
+    init(rematch: Match? = nil, onCreated: @escaping (Match) -> Void) {
+        self.onCreated = onCreated
+        self.isRematch = rematch != nil
+        let f = rematch.map(MatchFormat.init(match:)) ?? MatchFormat.lastUsed
+        _overs = State(initialValue: f.overs)
+        _playersPerSide = State(initialValue: f.playersPerSide)
+        _runsPerWide = State(initialValue: f.runsPerWide)
+        _runsPerNoBall = State(initialValue: f.runsPerNoBall)
+        _maxOversPerBowler = State(initialValue: f.maxOversPerBowler)
+        _minBowlers = State(initialValue: f.minBowlers)
+        _lastManStands = State(initialValue: f.lastManStands)
+        if let m = rematch {
+            _teamA = State(initialValue: m.teamA)
+            _teamB = State(initialValue: m.teamB)
+            _venue = State(initialValue: m.venue)
+            func lineup(_ ids: [UUID], _ team: Team?) -> [Player] {
+                let squad = team?.players ?? []
+                return ids.compactMap { id in squad.first { $0.id == id } }
+            }
+            _lineupA = State(initialValue: lineup(m.teamALineupIDs, m.teamA))
+            _lineupB = State(initialValue: lineup(m.teamBLineupIDs, m.teamB))
+        }
+    }
 
     @FocusState private var venueFocused: Bool
 
@@ -88,6 +116,7 @@ struct MatchSetupView: View {
                         ForEach(2...playersPerSide, id: \.self) { Text("\($0)").tag($0) }
                     }
                     .pickerStyle(.menu)
+                    Toggle("Last man stands", isOn: $lastManStands)
                 }
 
                 if let a = teamA { lineupSection(team: a, lineup: $lineupA) }
@@ -113,7 +142,7 @@ struct MatchSetupView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("New Match")
+            .navigationTitle(isRematch ? "Rematch" : "New Match")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -170,6 +199,7 @@ struct MatchSetupView: View {
             runsPerNoBall: runsPerNoBall,
             maxOversPerBowler: maxOversPerBowler,
             minBowlers: minBowlers,
+            lastManStands: lastManStands,
             teamA: a, teamB: b,
             teamAName: a.name, teamBName: b.name,
             teamAReelName: a.effectiveReelName, teamBReelName: b.effectiveReelName,
@@ -177,9 +207,14 @@ struct MatchSetupView: View {
             teamBLineupIDs: lineupB.map(\.id),
             tossWinnerIsA: tossWinnerIsA,
             tossDecision: tossDecision)
+        MatchFormat(match: match).saveAsLastUsed()
         let first = Innings(order: 1, battingTeamIsA: match.battingFirstIsA)
         context.insert(match)
         first.match = match
+        // Save before navigating: a new object's identity changes from temporary to
+        // permanent on its first save, and if that happens after it's on the navigation
+        // stack the screen is rebuilt (scoring restarts, calibration opens again).
+        try? context.save()
         onCreated(match)
         dismiss()
     }
@@ -187,9 +222,13 @@ struct MatchSetupView: View {
 
 /// Select and order a team's playing XI (selection order = batting order).
 struct LineupPicker: View {
-    let team: Team
+    @Bindable var team: Team
     let required: Int
     @Binding var lineup: [Player]
+
+    @Environment(\.modelContext) private var context
+    @Query(sort: \Player.name) private var pool: [Player]
+    @State private var newName = ""
 
     var body: some View {
         List {
@@ -207,6 +246,15 @@ struct LineupPicker: View {
                 .onDelete { lineup.remove(atOffsets: $0) }
             }
             Section("Available") {
+                HStack {
+                    TextField("New player", text: $newName)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .onSubmit(addNewPlayer)
+                    Button("Add", action: addNewPlayer)
+                        .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
                 ForEach(available) { player in
                     Button {
                         if lineup.count < required { lineup.append(player) }
@@ -226,9 +274,65 @@ struct LineupPicker: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// Add a player to the squad (reusing a pool player of the same name) and, if there's
+    /// room, straight into the batting order.
+    private func addNewPlayer() {
+        let name = newName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        let p = Player.findOrCreate(named: name, in: pool, context: context)
+        if !team.players.contains(where: { $0.id == p.id }) { team.players.append(p) }
+        if lineup.count < required, !lineup.contains(where: { $0.id == p.id }) { lineup.append(p) }
+        newName = ""
+    }
+
     private var available: [Player] {
         team.players
             .filter { p in !lineup.contains { $0.id == p.id } }
             .sorted { $0.name < $1.name }
+    }
+}
+
+/// Match format settings, remembered between matches (and copied for a rematch).
+struct MatchFormat {
+    var overs = 6
+    var playersPerSide = 11
+    var runsPerWide = 1
+    var runsPerNoBall = 1
+    var maxOversPerBowler = 0
+    var minBowlers = 2
+    var lastManStands = false
+
+    init() {}
+
+    init(match m: Match) {
+        overs = m.oversPerInnings
+        playersPerSide = m.playersPerSide
+        runsPerWide = m.runsPerWide
+        runsPerNoBall = m.runsPerNoBall
+        maxOversPerBowler = m.maxOversPerBowler
+        minBowlers = m.minBowlers
+        lastManStands = m.lastManStands
+    }
+
+    private static let key = "lastMatchFormat"
+
+    static var lastUsed: MatchFormat {
+        var f = MatchFormat()
+        guard let d = UserDefaults.standard.dictionary(forKey: key) else { return f }
+        f.overs = d["overs"] as? Int ?? f.overs
+        f.playersPerSide = d["players"] as? Int ?? f.playersPerSide
+        f.runsPerWide = d["wide"] as? Int ?? f.runsPerWide
+        f.runsPerNoBall = d["noBall"] as? Int ?? f.runsPerNoBall
+        f.maxOversPerBowler = d["maxOvers"] as? Int ?? f.maxOversPerBowler
+        f.minBowlers = d["minBowlers"] as? Int ?? f.minBowlers
+        f.lastManStands = d["lms"] as? Bool ?? f.lastManStands
+        return f
+    }
+
+    func saveAsLastUsed() {
+        UserDefaults.standard.set([
+            "overs": overs, "players": playersPerSide, "wide": runsPerWide, "noBall": runsPerNoBall,
+            "maxOvers": maxOversPerBowler, "minBowlers": minBowlers, "lms": lastManStands,
+        ], forKey: Self.key)
     }
 }

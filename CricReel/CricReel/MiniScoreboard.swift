@@ -68,22 +68,7 @@ struct MiniScoreboard: View {
     }
 
     private var matchResult: String? {
-        guard match.status == .completed,
-              let first = match.innings.first(where: { $0.order == 1 }),
-              let second = match.innings.first(where: { $0.order == 2 }) else { return nil }
-        let s1 = MatchScoring.state(for: first, in: match)
-        let s2 = MatchScoring.state(for: second, in: match)
-        let firstName = match.teamReelName(isTeamA: first.battingTeamIsA)
-        let secondName = match.teamReelName(isTeamA: second.battingTeamIsA)
-        if s2.totalRuns > s1.totalRuns {
-            let wktsLeft = max(0, match.playersPerSide - 1 - s2.wickets)
-            return "\(secondName) won by \(wktsLeft) wkt\(wktsLeft == 1 ? "" : "s")"
-        }
-        if s1.totalRuns > s2.totalRuns {
-            let by = s1.totalRuns - s2.totalRuns
-            return "\(firstName) won by \(by) run\(by == 1 ? "" : "s")"
-        }
-        return "Match tied"
+        match.status == .completed ? MatchScoring.result(for: match, reelNames: true) : nil
     }
 
     // MARK: - Batter / bowler lines (both players in one line each)
@@ -95,7 +80,11 @@ struct MiniScoreboard: View {
                 batterText(state.strikerID, onStrike: true)
             }
             Spacer(minLength: 12)
-            batterText(state.nonStrikerID, onStrike: false)
+            if state.nonStrikerID == nil, state.strikerID != nil {
+                Text("last man").font(.caption).foregroundStyle(.secondary)
+            } else {
+                batterText(state.nonStrikerID, onStrike: false)
+            }
         }
         .font(.subheadline).monospacedDigit().lineLimit(1)
     }
@@ -152,6 +141,7 @@ struct BowlerPickerSheet: View {
     let bowlerIDs: [UUID]
     let lookup: PlayerLookup
     let current: UUID?
+    var note: String? = nil
     var onSelect: (UUID) -> Void
     var onUndo: (() -> Void)? = nil
 
@@ -184,6 +174,8 @@ struct BowlerPickerSheet: View {
                             }
                         }
                     }
+                } footer: {
+                    if let note { Text(note) }
                 }
             }
             .navigationTitle("Select Bowler")

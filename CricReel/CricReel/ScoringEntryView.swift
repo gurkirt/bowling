@@ -20,14 +20,23 @@ struct ScoringEntryView: View {
     let availableBatters: [UUID]
     let isLastBallOfOver: Bool
     let lookup: PlayerLookup
+    var lastManStands = false
+    var battingAlone = false
 
     var onCommit: (BallInput) -> Void
     var onDiscardClip: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var showingWicket = false
-    @State private var wicketPreset: DismissalType = .bowled
-    @State private var wicketExtra: ExtraType = .none
+    /// The wicket tapped on the pad. Presenting with `sheet(item:)` hands the sheet this
+    /// exact value — with `isPresented` + separate state the sheet could be built with the
+    /// previous (default "Bowled") type.
+    @State private var wicketRequest: WicketRequest?
+
+    private struct WicketRequest: Identifiable {
+        let id = UUID()
+        let extra: ExtraType
+        let dismissal: DismissalType
+    }
 
     var body: some View {
         NavigationStack {
@@ -66,9 +75,7 @@ struct ScoringEntryView: View {
                             dismiss()
                         },
                         onWicket: { extra, type in
-                            wicketExtra = extra
-                            wicketPreset = type
-                            showingWicket = true
+                            wicketRequest = WicketRequest(extra: extra, dismissal: type)
                         })
                 }
                 .padding()
@@ -78,10 +85,10 @@ struct ScoringEntryView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
-            .sheet(isPresented: $showingWicket) {
+            .sheet(item: $wicketRequest) { request in
                 WicketSheet(
-                    presetDismissal: wicketPreset,
-                    extra: wicketExtra,
+                    presetDismissal: request.dismissal,
+                    extra: request.extra,
                     strikerID: strikerID,
                     nonStrikerID: nonStrikerID,
                     strikerName: strikerName,
@@ -91,6 +98,8 @@ struct ScoringEntryView: View {
                     isLastBallOfOver: isLastBallOfOver,
                     lookup: lookup,
                     clipFilename: pendingClipFilename,
+                    lastManStands: lastManStands,
+                    battingAlone: battingAlone,
                     onCommit: { input in onCommit(input); dismiss() },
                     onCancel: {},
                     onDiscardClip: pendingClipFilename != nil ? { onDiscardClip(); dismiss() } : nil)

@@ -12,6 +12,7 @@ import SwiftData
 struct ScorecardView: View {
     @Bindable var match: Match
     @Query(sort: \Player.name) private var players: [Player]
+    @State private var shareImage: PlayableURL?
 
     private var lookup: PlayerLookup { PlayerLookup(players) }
 
@@ -27,6 +28,21 @@ struct ScorecardView: View {
         }
         .navigationTitle("Scorecard")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    ShareLink(item: ScorecardShare.text(for: match, lookup: lookup)) {
+                        Label("Share as Text", systemImage: "text.alignleft")
+                    }
+                    Button {
+                        if let url = ScorecardShare.imageFile(for: match, lookup: lookup) {
+                            shareImage = PlayableURL(url: url)
+                        }
+                    } label: { Label("Share as Image", systemImage: "photo") }
+                } label: { Image(systemName: "square.and.arrow.up") }
+            }
+        }
+        .sheet(item: $shareImage) { ShareSheet(url: $0.url) }
     }
 
     // MARK: - Summary header box
@@ -66,22 +82,7 @@ struct ScorecardView: View {
     }
 
     private var matchResult: String? {
-        guard match.status == .completed,
-              let first = match.innings.first(where: { $0.order == 1 }),
-              let second = match.innings.first(where: { $0.order == 2 }) else { return nil }
-        let s1 = MatchScoring.state(for: first, in: match)
-        let s2 = MatchScoring.state(for: second, in: match)
-        let firstName = match.teamName(isTeamA: first.battingTeamIsA)
-        let secondName = match.teamName(isTeamA: second.battingTeamIsA)
-        if s2.totalRuns > s1.totalRuns {
-            let wktsLeft = max(0, match.playersPerSide - 1 - s2.wickets)
-            return "\(secondName) won by \(wktsLeft) wicket\(wktsLeft == 1 ? "" : "s")"
-        }
-        if s1.totalRuns > s2.totalRuns {
-            let by = s1.totalRuns - s2.totalRuns
-            return "\(firstName) won by \(by) run\(by == 1 ? "" : "s")"
-        }
-        return "Match tied"
+        match.status == .completed ? MatchScoring.result(for: match) : nil
     }
 
     // MARK: - Batting
@@ -240,6 +241,7 @@ struct ScorecardView: View {
         if let wicket = deliveries.first(where: { $0.isWicket && ($0.dismissedPlayerID ?? $0.strikerID) == id }) {
             return DeliveryFormatting.dismissalText(wicket, lookup: lookup)
         }
+        if StatsBuilder.batting(from: deliveries)[id]?.retiredHurt == true { return "retired hurt" }
         return "not out"
     }
 

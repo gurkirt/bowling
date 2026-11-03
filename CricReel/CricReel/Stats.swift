@@ -15,6 +15,8 @@ struct BattingLine: Identifiable {
     var sixes: Int = 0
     var isOut: Bool = false
     var dismissal: DismissalType? = nil
+    /// Retired hurt and hasn't come back (yet).
+    var retiredHurt: Bool = false
 
     var id: UUID { playerID }
     var strikeRate: Double {
@@ -61,7 +63,16 @@ enum StatsBuilder {
                 var o = line(outID)
                 o.isOut = true
                 o.dismissal = d.dismissalType
+                o.retiredHurt = false
                 lines[outID] = o
+            } else if d.dismissalType == .retiredHurt, let id = d.dismissedPlayerID {
+                var o = line(id)
+                o.retiredHurt = true
+                lines[id] = o
+            }
+            // A retired-hurt batter who comes back in is batting again.
+            if let back = d.newBatterID, lines[back]?.retiredHurt == true {
+                lines[back]?.retiredHurt = false
             }
         }
         return lines
@@ -71,6 +82,7 @@ enum StatsBuilder {
         var lines: [UUID: BowlingLine] = [:]
         func line(_ id: UUID) -> BowlingLine { lines[id] ?? BowlingLine(playerID: id) }
 
+        let deliveries = deliveries.filter { !$0.isRetirement }
         for d in deliveries {
             var l = line(d.bowlerID)
             if d.isLegalDelivery { l.legalBalls += 1 }
@@ -91,5 +103,39 @@ enum StatsBuilder {
             if legal >= 6 && conceded == 0 { lines[key.bowler]?.maidens += 1 }
         }
         return lines
+    }
+}
+
+/// Compact figure strings for overlays, cards and filter summaries.
+enum FiguresText {
+    /// "28 (17)", with "*" when not out at the end of an innings summary.
+    static func score(_ b: BattingLine, notOutStar: Bool = false) -> String {
+        "\(b.runs)\(notOutStar && !b.isOut ? "*" : "") (\(b.ballsFaced))"
+    }
+
+    /// "3×4 · 1×6" (zero counts left out); "No boundaries" when neither.
+    static func boundaries(_ b: BattingLine) -> String {
+        let parts = [b.fours > 0 ? "\(b.fours)×4" : nil, b.sixes > 0 ? "\(b.sixes)×6" : nil].compactMap { $0 }
+        return parts.isEmpty ? "No boundaries" : parts.joined(separator: " · ")
+    }
+
+    /// "4-0-22-2" — overs, maidens, runs, wickets.
+    static func bowling(_ b: BowlingLine) -> String {
+        "\(b.oversDisplay)-\(b.maidens)-\(b.runsConceded)-\(b.wickets)"
+    }
+
+    /// "Joys Rajan 32* (18) · 3×4 · 1×6 · SR 177.8"
+    static func battingLine(_ b: BattingLine, name: String) -> String {
+        var parts = ["\(name) \(score(b, notOutStar: true))"]
+        if b.fours + b.sixes > 0 { parts.append(boundaries(b)) }
+        if b.ballsFaced > 0 { parts.append(String(format: "SR %.1f", b.strikeRate)) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "Anil Kumar 4-0-22-2 · Econ 5.50"
+    static func bowlingLine(_ b: BowlingLine, name: String) -> String {
+        var line = "\(name) \(bowling(b))"
+        if b.legalBalls > 0 { line += String(format: " · Econ %.2f", b.economy) }
+        return line
     }
 }

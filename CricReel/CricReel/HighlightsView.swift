@@ -65,7 +65,8 @@ struct HighlightsView: View {
                 let clips = builder.reelClips(from: highlightDeliveries(innings, tags: Set(HighlightTag.allCases)),
                                               match: match, lookup: lookup)
                 Button {
-                    buildReel(clips: clips, name: "\(teamLabel(innings))_innings")
+                    buildReel(clips: clips, name: "\(teamLabel(innings))_innings",
+                              title: "\(teamLabel(innings)) innings highlights")
                 } label: {
                     HStack {
                         Label("\(name) — Innings \(innings.order)", systemImage: "film")
@@ -93,7 +94,8 @@ struct HighlightsView: View {
                 }
             }
             Button {
-                buildReel(clips: customClips, name: customReelName)
+                buildReel(clips: customClips, name: customReelName,
+                          title: customReelName.replacingOccurrences(of: "_", with: " ").capitalized)
             } label: {
                 if builder.isBuilding {
                     HStack { ProgressView(); Text("Building…") }
@@ -164,8 +166,9 @@ struct HighlightsView: View {
         if selectedInnings.contains(order) { selectedInnings.remove(order) } else { selectedInnings.insert(order) }
     }
 
-    private func buildReel(clips: [ReelClip], name: String) {
-        Task { _ = await builder.buildReel(clips: clips, name: name); loadReels() }
+    private func buildReel(clips: [ReelClip], name: String, title: String) {
+        let cards = ReelCards.forMatch(match, title: title)
+        Task { _ = await builder.buildReel(clips: clips, name: name, cards: cards); loadReels() }
     }
 
     private func loadReels() {

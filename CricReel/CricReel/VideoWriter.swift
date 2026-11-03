@@ -2,12 +2,17 @@
 //  VideoWriter.swift
 //  CricReel
 //
-//  Maintains a pre-trigger ring buffer of pixel frames.  On a trigger it opens an
-//  AVAssetWriter immediately, drains the pre-trigger frames into the hardware H.264
-//  encoder, then streams every post-trigger frame straight from the camera into the
-//  encoder — nothing is buffered in memory, so post-trigger duration is unbounded.
-//  After writing completes a cooldown timer must expire and the pre-trigger buffer
-//  must refill before the next trigger is armed.
+//  Keeps a pre-trigger ring of pixel frames. On a trigger it hands the ring to a new
+//  clip and keeps queueing camera frames behind it while the H.264 writer is set up on
+//  a separate queue; frames are then fed to the encoder as fast as it accepts them.
+//  The camera's own buffers are never held while waiting (frames are copied into our
+//  pool when the encoder is busy), so the capture output never runs out of buffers and
+//  no frame is dropped between the pre- and post-trigger parts. Clips use the real
+//  capture timestamps. After a clip a cooldown must expire and the ring must refill
+//  (with continuous frames) before the next trigger is armed.
+//
+//  With sound on, microphone buffers are kept alongside the pre-trigger frames and
+//  written as an AAC track on the same clock, so the clip's audio lines up with the video.
 //
 
 import AVFoundation
@@ -27,38 +32,62 @@ class VideoWriter: ObservableObject {
     @Published var lastError: String?
 
     private var config = RecordingConfiguration.default
-
     private var preTriggerTarget: Int { config.preTriggerFrameCount }
-    private var postTriggerTarget: Int { config.postTriggerFrameCount }
 
-    /// Writer lifecycle. All transitions happen on writingQueue.
+    /// Writer lifecycle. Everything below is owned by writingQueue.
     private enum State {
-        case buffering      // filling the pre-trigger ring, waiting for a trigger
-        case streamingPost  // writer open, camera frames go straight to the encoder
-        case finishing      // markAsFinished called, waiting for finishWriting
+        case buffering   // filling the pre-trigger ring, waiting for a trigger
+        case preparing   // trigger accepted; writer being created; frames queue up
+        case streaming   // writer open; queued + live frames go to the encoder
+        case finishing   // all frames for the clip received; draining, then closing
     }
     private var state: State = .buffering
+
+    private let writingQueue = DispatchQueue(label: "cricreel.video.write", qos: .userInitiated)
+    /// Writer creation is slow (worst on the first clip); keep it off writingQueue.
+    private let setupQueue = DispatchQueue(label: "cricreel.video.setup", qos: .userInitiated)
 
     private var assetWriter: AVAssetWriter?
     private var videoInput: AVAssetWriterInput?
     private var adaptor: AVAssetWriterInputPixelBufferAdaptor?
+    private var audioInput: AVAssetWriterInput?
     private var currentClipURL: URL?
-    private let writingQueue = DispatchQueue(label: "cricreel.video.write", qos: .userInitiated)
 
     private var pixelBufferPool: CVPixelBufferPool?
     private var videoWidth = 1920
     private var videoHeight = 1080
     private var pixelFormat: OSType = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
 
-    private var preTriggerBuffer: [BufferedFrame] = []
-    private var nextPTS: CMTime = .zero
-    private var writtenFrameCount = 0
-    private var postFrameCount = 0
+    private var ring: [BufferedFrame] = []
+    /// Frames waiting for the encoder (the ring at trigger time, then live frames).
+    private var pending: [BufferedFrame] = []
+    /// Sound (Settings → Record sound): microphone buffers covering the frame ring, then
+    /// those waiting for the encoder. Audio buffers are small, so they're kept as-is.
+    private var audioEnabled = false
+    private var audioRing: [CMSampleBuffer] = []
+    private var pendingAudio: [CMSampleBuffer] = []
+    private var audioFormat: CMFormatDescription?
+    private var armed = false
+    private var lastFrameTime: CMTime?
+    private var clipID = 0
+    private var clipStartTime: CMTime = .zero   // first frame of the clip → PTS 0
+    private var clipEndTime: CMTime = .zero     // frames at or after this aren't in the clip
+    private var drainScheduled = false
+    private var stats = ClipStats()
 
-    // Cooldown: frames are buffered, but trigger is locked until cooldownEndTime has passed.
-    private var cooldownEndTime: Date = .distantPast
-    private var cooldownTimer: Timer?
+    /// A pause in capture longer than this (cooldown, battery pause, calibration) breaks
+    /// the ring — old frames are never spliced onto new ones.
+    private let gapLimit = CMTime(value: 1, timescale: 4)
+
+    private var cooldownEndTime: Date = .distantPast   // writingQueue
+    private var cooldownTimer: Timer?                  // main
     private var sessionStartTime: Date?
+
+    private struct ClipStats {
+        var preFrames = 0, postFrames = 0, appended = 0, failedAppends = 0, maxPending = 0
+        var audioAppended = 0, audioFailed = 0
+        var setupMs = 0
+    }
 
     // MARK: - Lifecycle
 
@@ -67,7 +96,6 @@ class VideoWriter: ObservableObject {
             guard let self else { return }
             self.cleanup()
             self.sessionStartTime = Date()
-            DispatchQueue.main.async { self.isReadyForTrigger = false }
         }
     }
 
@@ -81,7 +109,17 @@ class VideoWriter: ObservableObject {
             self.videoWidth  = dims.width
             self.videoHeight = dims.height
             self.sessionStartTime = Date()
-            DispatchQueue.main.async { self.isReadyForTrigger = false }
+        }
+    }
+
+    func setAudioEnabled(_ on: Bool) {
+        writingQueue.async { [weak self] in
+            guard let self else { return }
+            self.audioEnabled = on
+            if !on {
+                self.audioRing.removeAll()
+                self.audioFormat = nil
+            }
         }
     }
 
@@ -90,15 +128,35 @@ class VideoWriter: ObservableObject {
     func triggerRecording() {
         writingQueue.async { [weak self] in
             guard let self else { return }
-            guard self.state == .buffering else { return }
-            guard self.isReadyForTrigger else { return }
-            guard self.preTriggerBuffer.count >= self.preTriggerTarget else { return }
-
-            DispatchQueue.main.async {
-                self.isReadyForTrigger = false
-                self.isRecording = true
+            guard self.state == .buffering else {
+                Telemetry.shared.event("trigger_ignored", "recording"); return
             }
-            self.startClip()
+            // A delivery bowled straight after capture resumes (the camera restarts when the
+            // entry sheet closes) arrives before the ring has refilled: record it with the
+            // shorter pre-roll rather than lose the ball. Cooldown still applies.
+            let partialMinimum = max(8, self.preTriggerTarget / 3)
+            let partial = !self.armed && self.ring.count >= partialMinimum && Date() >= self.cooldownEndTime
+            guard self.armed || partial, let first = self.ring.first, let last = self.ring.last else {
+                Telemetry.shared.event("trigger_ignored", "not armed (\(self.ring.count) frames)"); return
+            }
+            if partial { Telemetry.shared.event("trigger_partial", "pre=\(self.ring.count)") }
+            self.setArmed(false)
+            self.clipID &+= 1
+            self.state = .preparing
+            self.clipStartTime = first.timestamp
+            self.clipEndTime = CMTimeAdd(last.timestamp,
+                                         CMTime(seconds: self.config.postTriggerDuration, preferredTimescale: 600))
+            self.pending = self.ring
+            self.ring.removeAll()
+            // Audio that starts before the first frame would land before PTS 0; skip it.
+            self.pendingAudio = self.audioRing.filter {
+                CMSampleBufferGetPresentationTimeStamp($0) >= first.timestamp
+            }
+            self.audioRing.removeAll()
+            self.stats = ClipStats(preFrames: self.pending.count, maxPending: self.pending.count)
+            DispatchQueue.main.async { self.isRecording = true }
+            self.prepareWriter(for: self.clipID)
+            self.scheduleWatchdog(for: self.clipID)
         }
     }
 
@@ -106,238 +164,381 @@ class VideoWriter: ObservableObject {
 
     func addFrame(_ sampleBuffer: CMSampleBuffer) {
         writingQueue.async { [weak self] in
-            guard let self else { return }
-            guard let src = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            guard let self, let src = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+            let ts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
+            let gap = self.lastFrameTime.map { CMTimeSubtract(ts, $0) > self.gapLimit } ?? false
+            self.lastFrameTime = ts
 
             switch self.state {
-            case .finishing:
-                return
-
-            case .streamingPost:
-                // Feed the camera's buffer straight to the encoder — no copy, no buffering.
-                // The adaptor retains it only until the hardware encoder consumes it.
-                self.appendFrame(src)
-                self.postFrameCount += 1
-                if self.postFrameCount >= self.postTriggerTarget {
-                    self.finishClip()
-                }
-
             case .buffering:
-                // The camera is stopped during cooldown (ScoringView), so no frames arrive
-                // then — the ring simply refills over the pre-trigger span once capture
-                // resumes, and arms when full.
-                let ts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
-
-                // Initialise pool on first frame
+                if gap {
+                    // Capture paused and resumed: start the ring afresh.
+                    self.ring.removeAll()
+                    self.audioRing.removeAll()
+                    self.setArmed(false)
+                }
                 if self.pixelBufferPool == nil {
-                    let w = CVPixelBufferGetWidth(src)
-                    let h = CVPixelBufferGetHeight(src)
-                    let fmt = CVPixelBufferGetPixelFormatType(src)
-                    self.videoWidth  = w
-                    self.videoHeight = h
-                    self.pixelFormat = fmt
-                    guard self.createPool(width: w, height: h, format: fmt) else { return }
+                    self.videoWidth  = CVPixelBufferGetWidth(src)
+                    self.videoHeight = CVPixelBufferGetHeight(src)
+                    self.pixelFormat = CVPixelBufferGetPixelFormatType(src)
+                    guard self.createPool(width: self.videoWidth, height: self.videoHeight,
+                                          format: self.pixelFormat) else { return }
                 }
-
                 guard let copy = self.copyPixelBuffer(src) else { return }
-                self.preTriggerBuffer.append(BufferedFrame(pixelBuffer: copy, timestamp: ts))
-                if self.preTriggerBuffer.count > self.preTriggerTarget {
-                    self.preTriggerBuffer.removeFirst()
-                }
-                // Arm trigger when buffer is full AND cooldown has expired
-                if !self.isReadyForTrigger,
-                   self.preTriggerBuffer.count >= self.preTriggerTarget,
+                self.ring.append(BufferedFrame(pixelBuffer: copy, timestamp: ts))
+                if self.ring.count > self.preTriggerTarget { self.ring.removeFirst() }
+                if !self.armed,
+                   self.ring.count >= self.preTriggerTarget,
                    Date() >= self.cooldownEndTime,
                    let start = self.sessionStartTime,
                    Date().timeIntervalSince(start) >= 0.5 {
-                    DispatchQueue.main.async { self.isReadyForTrigger = true }
+                    self.setArmed(true)
                 }
+
+            case .preparing, .streaming:
+                guard ts < self.clipEndTime else {
+                    self.beginFinishing()
+                    return
+                }
+                self.stats.postFrames += 1
+                self.drainPending()
+                // Straight to the encoder when it's keeping up (no copy); otherwise copy
+                // into our pool so the camera gets its buffer back immediately.
+                if self.state == .streaming, self.pending.isEmpty,
+                   let input = self.videoInput, input.isReadyForMoreMediaData {
+                    self.append(BufferedFrame(pixelBuffer: src, timestamp: ts))
+                } else if let copy = self.copyPixelBuffer(src) {
+                    self.pending.append(BufferedFrame(pixelBuffer: copy, timestamp: ts))
+                    self.stats.maxPending = max(self.stats.maxPending, self.pending.count)
+                    self.scheduleDrain()
+                }
+
+            case .finishing:
+                return
+            }
+        }
+    }
+
+    func addAudio(_ sampleBuffer: CMSampleBuffer) {
+        writingQueue.async { [weak self] in
+            guard let self, self.audioEnabled,
+                  let format = CMSampleBufferGetFormatDescription(sampleBuffer) else { return }
+            self.audioFormat = format
+            let ts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
+
+            switch self.state {
+            case .buffering:
+                self.audioRing.append(sampleBuffer)
+                // Keep only what the frame ring covers (or its length, while it fills).
+                let oldest = self.ring.first?.timestamp
+                    ?? CMTimeSubtract(ts, CMTime(seconds: self.config.preTriggerDuration, preferredTimescale: 600))
+                while let head = self.audioRing.first,
+                      CMTimeAdd(CMSampleBufferGetPresentationTimeStamp(head),
+                                CMSampleBufferGetDuration(head)) < oldest {
+                    self.audioRing.removeFirst()
+                }
+
+            case .preparing, .streaming, .finishing:
+                // Until the clip is closed, sound up to its end still belongs to it.
+                guard ts >= self.clipStartTime, ts < self.clipEndTime else { return }
+                self.pendingAudio.append(sampleBuffer)
+                self.drainPending()
             }
         }
     }
 
     // MARK: - Video Writing
 
-    /// Opens the asset writer and drains the pre-trigger ring into the encoder.
-    /// Runs on writingQueue.
-    private func startClip() {
+    /// Create the writer off writingQueue, then start feeding it.
+    private func prepareWriter(for id: Int) {
         let fmt = DateFormatter()
         fmt.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-        let name = "criclip_\(fmt.string(from: Date())).mp4"
-        let outURL = FileManager.default
-            .urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent(name)
+        // Keep the criclip_<date>_<time> naming the training data uses; suffix "_2", "_3"
+        // only if two clips start in the same second (never overwrite a clip).
+        let base = "criclip_\(fmt.string(from: Date()))"
+        var candidate = ClipStore.documentsDirectory.appendingPathComponent("\(base).mp4")
+        var n = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = ClipStore.documentsDirectory.appendingPathComponent("\(base)_\(n).mp4")
+            n += 1
+        }
+        let width = videoWidth, height = videoHeight, pixelFormat = pixelFormat, outURL = candidate
+        let audioFormat = audioEnabled ? audioFormat : nil
+        let fps = Int(config.frameRate.value), bitRate = targetBitRate()
+        let started = Date()
 
-        do {
-            let writer = try AVAssetWriter(outputURL: outURL, fileType: .mp4)
-
-            let fps = Int(config.frameRate.value)
-            let videoSettings: [String: Any] = [
-                AVVideoCodecKey: AVVideoCodecType.h264,
-                AVVideoWidthKey: videoWidth,
-                AVVideoHeightKey: videoHeight,
-                AVVideoCompressionPropertiesKey: [
-                    AVVideoAverageBitRateKey: targetBitRate(),
-                    AVVideoExpectedSourceFrameRateKey: fps,
-                    AVVideoMaxKeyFrameIntervalKey: fps * 2,
-                    AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel
-                ]
-            ]
-
-            let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
-            // Realtime mode: the encoder paces itself to keep isReadyForMoreMediaData true
-            // while we stream live post-trigger frames into it.
-            input.expectsMediaDataInRealTime = true
-            input.transform = .identity   // pixel data is already portrait (videoRotationAngle=90 rotates it)
-
-            let adaptor = AVAssetWriterInputPixelBufferAdaptor(
-                assetWriterInput: input,
-                sourcePixelBufferAttributes: [
-                    kCVPixelBufferPixelFormatTypeKey as String: pixelFormat,
-                    kCVPixelBufferWidthKey  as String: videoWidth,
-                    kCVPixelBufferHeightKey as String: videoHeight
+        setupQueue.async { [weak self] in
+            guard let self else { return }
+            let result: Result<(AVAssetWriter, AVAssetWriterInput, AVAssetWriterInputPixelBufferAdaptor,
+                                AVAssetWriterInput?), Error>
+            do {
+                let writer = try AVAssetWriter(outputURL: outURL, fileType: .mp4)
+                let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+                    AVVideoCodecKey: AVVideoCodecType.h264,
+                    AVVideoWidthKey: width,
+                    AVVideoHeightKey: height,
+                    AVVideoCompressionPropertiesKey: [
+                        AVVideoAverageBitRateKey: bitRate,
+                        AVVideoExpectedSourceFrameRateKey: fps,
+                        AVVideoMaxKeyFrameIntervalKey: fps * 2,
+                        AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+                    ],
                 ])
-
-            guard writer.canAdd(input) else { failWrite("Cannot add video input"); return }
-            writer.add(input)
-            guard writer.startWriting() else {
-                failWrite(writer.error?.localizedDescription ?? "startWriting failed")
-                return
-            }
-            writer.startSession(atSourceTime: .zero)
-
-            self.assetWriter = writer
-            self.videoInput = input
-            self.adaptor = adaptor
-            self.currentClipURL = outURL
-            self.nextPTS = .zero
-            self.writtenFrameCount = 0
-            self.postFrameCount = 0
-
-            // Drain the pre-trigger ring into the encoder, releasing each frame as we go
-            // so its pool buffer is recycled immediately.
-            while !preTriggerBuffer.isEmpty {
-                let frame = preTriggerBuffer.removeFirst()
-                appendFrame(frame.pixelBuffer)
+                input.expectsMediaDataInRealTime = true
+                input.transform = .identity   // pixel data is already portrait (videoRotationAngle=90)
+                let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+                    kCVPixelBufferPixelFormatTypeKey as String: pixelFormat,
+                    kCVPixelBufferWidthKey as String: width,
+                    kCVPixelBufferHeightKey as String: height,
+                ])
+                guard writer.canAdd(input) else { throw WriterError.cannotAddInput }
+                writer.add(input)
+                let audio = audioFormat.flatMap { Self.makeAudioInput(format: $0) }
+                if let audio {
+                    if writer.canAdd(audio) { writer.add(audio) }
+                }
+                guard writer.startWriting() else { throw writer.error ?? WriterError.startFailed }
+                writer.startSession(atSourceTime: .zero)
+                result = .success((writer, input, adaptor, audio.flatMap { writer.inputs.contains($0) ? $0 : nil }))
+            } catch {
+                result = .failure(error)
             }
 
-            state = .streamingPost
-
-        } catch {
-            failWrite(error.localizedDescription)
+            self.writingQueue.async {
+                guard id == self.clipID, self.state == .preparing || self.state == .finishing else {
+                    if case .success(let parts) = result { parts.0.cancelWriting() }
+                    return
+                }
+                switch result {
+                case .success(let (writer, input, adaptor, audio)):
+                    self.assetWriter = writer
+                    self.videoInput = input
+                    self.adaptor = adaptor
+                    self.audioInput = audio
+                    if audio == nil { self.pendingAudio.removeAll() }
+                    self.currentClipURL = outURL
+                    self.stats.setupMs = Int(Date().timeIntervalSince(started) * 1000)
+                    if self.state == .preparing { self.state = .streaming }
+                    self.drainPending()
+                case .failure(let error):
+                    self.failWrite(error.localizedDescription)
+                }
+            }
         }
     }
 
-    /// Appends one pixel buffer at the next fixed-rate timestamp. Runs on writingQueue.
-    @discardableResult
-    private func appendFrame(_ pixelBuffer: CVPixelBuffer) -> Bool {
-        guard let input = videoInput, let adaptor else { return false }
-
-        // With expectsMediaDataInRealTime the input should stay ready; give the
-        // encoder a short window before dropping the frame rather than stalling
-        // the queue (and the camera) indefinitely.
-        var waitedMs = 0
-        while !input.isReadyForMoreMediaData && waitedMs < 100 {
-            Thread.sleep(forTimeInterval: 0.001)
-            waitedMs += 1
-        }
-        guard input.isReadyForMoreMediaData else { return false }
-
-        guard adaptor.append(pixelBuffer, withPresentationTime: nextPTS) else { return false }
-        nextPTS = CMTimeAdd(nextPTS, config.frameRate.frameDuration)
-        writtenFrameCount += 1
-        return true
+    /// AAC track matching the microphone's sample rate (mono or stereo).
+    private static func makeAudioInput(format: CMFormatDescription) -> AVAssetWriterInput? {
+        guard let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee else { return nil }
+        let channels = min(2, max(1, Int(asbd.mChannelsPerFrame)))
+        let input = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: asbd.mSampleRate,
+            AVNumberOfChannelsKey: channels,
+            AVEncoderBitRateKey: channels == 1 ? 64_000 : 128_000,
+        ], sourceFormatHint: format)
+        input.expectsMediaDataInRealTime = true
+        return input
     }
 
-    /// Closes the writer once the post-trigger frame budget is reached. Runs on writingQueue.
-    private func finishClip() {
-        guard let writer = assetWriter, let input = videoInput else {
-            state = .buffering
-            beginCooldown()
-            return
+    /// Feed queued frames and sound while the encoder accepts them, earliest first so
+    /// the two tracks stay interleaved; close the clip when done.
+    private func drainPending() {
+        guard state == .streaming || state == .finishing, let input = videoInput else { return }
+        if audioInput == nil { pendingAudio.removeAll() }
+        while true {
+            let videoReady = !pending.isEmpty && input.isReadyForMoreMediaData
+            let audioReady = !pendingAudio.isEmpty && (audioInput?.isReadyForMoreMediaData ?? false)
+            if videoReady && audioReady {
+                if pending[0].timestamp <= CMSampleBufferGetPresentationTimeStamp(pendingAudio[0]) {
+                    append(pending.removeFirst())
+                } else {
+                    appendAudio(pendingAudio.removeFirst())
+                }
+            } else if videoReady {
+                append(pending.removeFirst())
+            } else if audioReady {
+                appendAudio(pendingAudio.removeFirst())
+            } else {
+                break
+            }
         }
+        if state == .finishing && pending.isEmpty && pendingAudio.isEmpty {
+            completeClip()
+        } else if !pending.isEmpty || !pendingAudio.isEmpty {
+            scheduleDrain()
+        }
+    }
+
+    /// Shift a microphone buffer onto the clip's timeline (first frame = 0) and append it.
+    private func appendAudio(_ buffer: CMSampleBuffer) {
+        guard let audioInput else { return }
+        var count: CMItemCount = 0
+        CMSampleBufferGetSampleTimingInfoArray(buffer, entryCount: 0, arrayToFill: nil, entriesNeededOut: &count)
+        var timing = [CMSampleTimingInfo](repeating: CMSampleTimingInfo(), count: count)
+        CMSampleBufferGetSampleTimingInfoArray(buffer, entryCount: count, arrayToFill: &timing, entriesNeededOut: &count)
+        for i in timing.indices {
+            timing[i].presentationTimeStamp = CMTimeSubtract(timing[i].presentationTimeStamp, clipStartTime)
+            if timing[i].decodeTimeStamp.isValid {
+                timing[i].decodeTimeStamp = CMTimeSubtract(timing[i].decodeTimeStamp, clipStartTime)
+            }
+        }
+        var shifted: CMSampleBuffer?
+        CMSampleBufferCreateCopyWithNewTiming(allocator: kCFAllocatorDefault, sampleBuffer: buffer,
+                                              sampleTimingEntryCount: count, sampleTimingArray: &timing,
+                                              sampleBufferOut: &shifted)
+        if let shifted, audioInput.append(shifted) {
+            stats.audioAppended += 1
+        } else {
+            stats.audioFailed += 1
+        }
+    }
+
+    /// Retry soon when the encoder is busy (also covers the camera stopping mid-clip).
+    private func scheduleDrain() {
+        guard !drainScheduled else { return }
+        drainScheduled = true
+        writingQueue.asyncAfter(deadline: .now() + .milliseconds(5)) { [weak self] in
+            guard let self else { return }
+            self.drainScheduled = false
+            self.drainPending()
+        }
+    }
+
+    private func append(_ frame: BufferedFrame) {
+        guard let adaptor else { return }
+        let pts = CMTimeSubtract(frame.timestamp, clipStartTime)
+        if adaptor.append(frame.pixelBuffer, withPresentationTime: pts) {
+            stats.appended += 1
+        } else {
+            stats.failedAppends += 1
+        }
+    }
+
+    /// No more frames belong to this clip.
+    private func beginFinishing() {
+        guard state == .preparing || state == .streaming else { return }
         state = .finishing
-        input.markAsFinished()
+        drainPending()   // completes now if the writer is ready and nothing is queued
+    }
 
-        let written = writtenFrameCount
-        let outURL = currentClipURL
+    /// If the camera stops mid-clip (pause, leaving the screen) no frame past the end
+    /// arrives; close the clip anyway with what we have.
+    private func scheduleWatchdog(for id: Int) {
+        let limit = config.postTriggerDuration + 3
+        writingQueue.asyncAfter(deadline: .now() + limit) { [weak self] in
+            guard let self, id == self.clipID,
+                  self.state == .preparing || self.state == .streaming else { return }
+            Telemetry.shared.event("clip_watchdog", "closing early")
+            self.beginFinishing()
+        }
+    }
+
+    private func completeClip() {
+        guard let writer = assetWriter, let input = videoInput, let outURL = currentClipURL else {
+            failWrite("Writer missing at finish"); return
+        }
+        input.markAsFinished()
+        audioInput?.markAsFinished()
+        let stats = self.stats
+        let id = clipID
+        assetWriter = nil
+        videoInput = nil
+        adaptor = nil
+        audioInput = nil
+        currentClipURL = nil
+        clipID &+= 1   // anything still scheduled for the old clip is ignored
 
         writer.finishWriting { [weak self] in
             guard let self else { return }
             let err = writer.error
-
+            let detail = "pre=\(stats.preFrames) post=\(stats.postFrames) written=\(stats.appended) "
+                + "failed=\(stats.failedAppends) maxQueue=\(stats.maxPending) setup=\(stats.setupMs)ms"
+                + (stats.audioAppended + stats.audioFailed > 0
+                   ? " audio=\(stats.audioAppended) audioFailed=\(stats.audioFailed)" : "")
             self.writingQueue.async {
-                self.assetWriter = nil
-                self.videoInput = nil
-                self.adaptor = nil
-                self.currentClipURL = nil
                 self.state = .buffering
-            }
-
-            if let err {
-                print("❌ [CricReel] VideoWriter: \(err)")
-                DispatchQueue.main.async { self.lastError = err.localizedDescription }
-            } else if let outURL {
-                print("✅ [CricReel] Saved \(outURL.lastPathComponent) (\(written) frames)")
+                self.ring.removeAll()
+                self.pending.removeAll()
+                self.audioRing.removeAll()
+                self.pendingAudio.removeAll()
+                self.setArmed(false)
+                let cooldown = self.config.cooldownDuration
+                self.cooldownEndTime = Date().addingTimeInterval(cooldown)
+                Telemetry.shared.event(err == nil ? "clip_saved" : "clip_failed", detail)
+                print("\(err == nil ? "✅" : "❌") [CricReel] clip \(id) \(outURL.lastPathComponent): \(detail)")
                 DispatchQueue.main.async {
-                    self.lastSavedURL = outURL
-                    NotificationCenter.default.post(name: .newClipSaved, object: outURL)
+                    if let err {
+                        self.lastError = err.localizedDescription
+                    } else {
+                        self.lastSavedURL = outURL
+                        NotificationCenter.default.post(name: .newClipSaved, object: outURL)
+                    }
+                    self.beginCooldownUI(duration: cooldown)
                 }
             }
-            self.beginCooldown()
         }
     }
 
-    // MARK: - Cooldown
+    // MARK: - Arming / cooldown
 
-    private func beginCooldown() {
-        let duration = config.cooldownDuration
-        cooldownEndTime = Date().addingTimeInterval(duration)
+    /// writingQueue owns `armed`; the UI gets a copy.
+    private func setArmed(_ value: Bool) {
+        guard armed != value else { return }
+        armed = value
+        DispatchQueue.main.async { [weak self] in self?.isReadyForTrigger = value }
+    }
 
-        // Clear pre-trigger buffer so it refills during cooldown
-        writingQueue.async { [weak self] in
-            self?.preTriggerBuffer.removeAll()
-        }
-
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            self.isRecording = false
-            self.isCoolingDown = true
-            self.cooldownRemaining = Int(ceil(duration))
-
-            // Tick every second
-            self.cooldownTimer?.invalidate()
-            self.cooldownTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] timer in
-                guard let self else { timer.invalidate(); return }
-                let remaining = max(0, self.cooldownEndTime.timeIntervalSinceNow)
-                self.cooldownRemaining = Int(ceil(remaining))
-                if remaining <= 0 {
-                    timer.invalidate()
-                    self.isCoolingDown = false
-                    // isReadyForTrigger will be set by addFrame once the buffer refills
-                }
+    /// Main thread: drive the cooldown countdown shown in the UI.
+    private func beginCooldownUI(duration: Double) {
+        let end = Date().addingTimeInterval(duration)
+        isRecording = false
+        isCoolingDown = true
+        cooldownRemaining = Int(ceil(duration))
+        cooldownTimer?.invalidate()
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            let remaining = max(0, end.timeIntervalSinceNow)
+            self.cooldownRemaining = Int(ceil(remaining))
+            if remaining <= 0 {
+                timer.invalidate()
+                self.isCoolingDown = false
+                // isReadyForTrigger follows once the ring refills with fresh frames.
             }
-            RunLoop.main.add(self.cooldownTimer!, forMode: .common)
         }
+        RunLoop.main.add(timer, forMode: .common)
+        cooldownTimer = timer
     }
 
     // MARK: - Error Handling
 
+    private enum WriterError: LocalizedError {
+        case cannotAddInput, startFailed
+        var errorDescription: String? {
+            self == .cannotAddInput ? "Cannot add video input" : "startWriting failed"
+        }
+    }
+
     /// Runs on writingQueue.
     private func failWrite(_ msg: String) {
         print("❌ [CricReel] VideoWriter: \(msg)")
-        if let writer = assetWriter, writer.status == .writing {
-            writer.cancelWriting()
-        }
+        Telemetry.shared.event("clip_failed", msg)
+        if let writer = assetWriter, writer.status == .writing { writer.cancelWriting() }
         assetWriter = nil
         videoInput = nil
         adaptor = nil
+        audioInput = nil
         currentClipURL = nil
+        pending.removeAll()
+        ring.removeAll()
+        pendingAudio.removeAll()
+        audioRing.removeAll()
+        clipID &+= 1
         state = .buffering
+        setArmed(false)
         DispatchQueue.main.async { [weak self] in
             self?.isRecording = false
             self?.lastError = msg
-            self?.isReadyForTrigger = true
         }
     }
 
@@ -415,17 +616,20 @@ class VideoWriter: ObservableObject {
 
     /// Runs on writingQueue.
     private func cleanup() {
-        preTriggerBuffer.removeAll()
-        if let writer = assetWriter, writer.status == .writing {
-            writer.cancelWriting()
-        }
+        if let writer = assetWriter, writer.status == .writing { writer.cancelWriting() }
         assetWriter = nil
         videoInput = nil
         adaptor = nil
+        audioInput = nil
         currentClipURL = nil
+        ring.removeAll()
+        pending.removeAll()
+        audioRing.removeAll()
+        pendingAudio.removeAll()
+        lastFrameTime = nil
+        clipID &+= 1
         state = .buffering
-        postFrameCount = 0
-        writtenFrameCount = 0
+        setArmed(false)
         DispatchQueue.main.async { [weak self] in self?.isRecording = false }
     }
 }

@@ -23,20 +23,32 @@ class ModelProcessor: ObservableObject {
     /// Downscaled full camera frame, published while `publishesFullFrame` is set (calibration).
     @Published var fullFramePreview: UIImage?
     var publishesFullFrame = false
-    @Published var lastActionScore: Float = 0
-    @Published var lastNoActionScore: Float = 0
+    /// Latest scores. Deliberately not @Published: they change ~30×/s and nothing displays
+    /// them, so publishing would redraw the whole capture screen every frame.
+    var lastActionScore: Float = 0
+    var lastNoActionScore: Float = 0
 
+    /// Set on the main thread. Every start/stop begins a new "generation": inference
+    /// results still in flight from before the change are discarded, so votes from the
+    /// previous ball can never carry over into the next trigger window.
     @Published var isRunning: Bool = true {
         didSet {
+            guard isRunning != oldValue else { return }
+            generationLock.lock(); generation &+= 1; generationLock.unlock()
+            recentActionWins.removeAll()
+            lastScores.removeAll()
             if !isRunning {
-                DispatchQueue.main.async {
-                    self.lastActionScore   = 0
-                    self.lastNoActionScore = 0
-                    self.previewImage      = nil
-                    self.recentActionWins.removeAll()
-                }
+                logPeriodSummary(ended: "stopped")
+                lastActionScore = 0
+                lastNoActionScore = 0
+                DispatchQueue.main.async { self.previewImage = nil }
             }
         }
+    }
+    private var generation = 0
+    private let generationLock = NSLock()
+    private var currentGeneration: Int {
+        generationLock.lock(); defer { generationLock.unlock() }; return generation
     }
     @Published var computeUnitsLabel: String = ""
 
@@ -45,7 +57,7 @@ class ModelProcessor: ObservableObject {
         didSet { DispatchQueue.main.async { self.recentActionWins.removeAll() } }
     }
     @Published var requiredActionCount: Int = 4
-    @Published var scoreThreshold: Double = 0.5
+    @Published var scoreThreshold: Double = 0.4
     @Published var inferenceFrameInterval: Int = 1
     /// Where the stumps are; set by the calibration screen, read on the capture thread.
     var stumpBox: StumpBox {
@@ -61,6 +73,12 @@ class ModelProcessor: ObservableObject {
     private var lastInferenceTime: CFTimeInterval = 0
 
     private var recentActionWins: [Bool] = []
+    /// Per watching period (main thread), for telemetry: did a missed ball come close?
+    private var periodFrames = 0
+    private var periodPeak: Float = 0
+    private var periodBestWins = 0
+    private var inNearMiss = false
+    private var lastScores: [Float] = []
     private var model: MLModel?
     private let inputFeatureName = "image"
     private var outputFeatureName = "var_734"
@@ -148,6 +166,7 @@ class ModelProcessor: ObservableObject {
         lastInferenceTime = now
 
         frameCounter &+= 1
+        let gen = currentGeneration
 
         let crops = stumpCrops(from: image)
         let w = StumpCrops.inputWidth, h = StumpCrops.inputHeight
@@ -173,10 +192,11 @@ class ModelProcessor: ObservableObject {
                 let outKey = output.featureNames.contains(self.outputFeatureName)
                     ? self.outputFeatureName
                     : (model.modelDescription.outputDescriptionsByName.keys.first ?? self.outputFeatureName)
+                Telemetry.shared.count(.inference)
                 if let fv = output.featureValue(for: outKey), let arr = fv.multiArrayValue {
                     // probs [2, 2], one row per crop; the frame fires if either crop does.
                     let action = max(arr[[0, 1] as [NSNumber]].floatValue, arr[[1, 1] as [NSNumber]].floatValue)
-                    self.evaluateDecision(actionScore: action, noActionScore: 1 - action)
+                    self.evaluateDecision(actionScore: action, noActionScore: 1 - action, generation: gen)
                 }
             } catch {
                 print("❌ [CricReel] Prediction error: \(error)")
@@ -220,26 +240,95 @@ class ModelProcessor: ObservableObject {
 
     // MARK: - Sliding Window Trigger
 
-    private func evaluateDecision(actionScore: Float, noActionScore: Float) {
+    /// "wins=3/8 peak=0.48 thr=0.50" for the current window (main thread).
+    private func windowDetail(wins: Int) -> String {
+        let windowPeak = lastScores.max() ?? 0
+        return String(format: "wins=%d/%d peak=%.2f thr=%.2f", wins, windowSize, windowPeak, scoreThreshold)
+    }
+
+    /// When watching stops: how close this period came (main thread).
+    private func logPeriodSummary(ended: String) {
+        guard periodFrames > 0 else { return }
+        Telemetry.shared.event("watch_summary", String(format: "%@ frames=%d peak=%.2f bestWins=%d/%d thr=%.2f",
+                                                       ended, periodFrames, periodPeak, periodBestWins,
+                                                       windowSize, scoreThreshold))
+        periodFrames = 0; periodPeak = 0; periodBestWins = 0; inNearMiss = false
+        lastScores.removeAll()
+    }
+
+    private func evaluateDecision(actionScore: Float, noActionScore: Float, generation gen: Int) {
         DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
+            guard let self, self.isRunning, gen == self.currentGeneration else { return }
             self.lastActionScore = actionScore
             self.lastNoActionScore = noActionScore
             let isWin = actionScore >= Float(self.scoreThreshold)
             self.recentActionWins.append(isWin)
+            self.lastScores.append(actionScore)
             if self.recentActionWins.count > self.windowSize {
                 self.recentActionWins.removeFirst()
             }
+            if self.lastScores.count > self.windowSize { self.lastScores.removeFirst() }
             let wins = self.recentActionWins.filter { $0 }.count
             let threshold = min(self.requiredActionCount, self.windowSize)
+            self.periodFrames += 1
+            self.periodPeak = max(self.periodPeak, actionScore)
+            self.periodBestWins = max(self.periodBestWins, wins)
             if self.recentActionWins.count == self.windowSize && wins >= threshold {
+                Telemetry.shared.event("model_trigger", self.windowDetail(wins: wins))
+                self.periodFrames = 0; self.periodPeak = 0; self.periodBestWins = 0
+                self.inNearMiss = false
                 self.onTriggerDetected?()
                 self.recentActionWins.removeAll()
+                self.lastScores.removeAll()
+            } else if wins >= max(1, threshold - 1), !self.inNearMiss {
+                // One frame short of a trigger: log once per rise.
+                self.inNearMiss = true
+                Telemetry.shared.event("near_miss", self.windowDetail(wins: wins))
+            } else if wins == 0 {
+                self.inNearMiss = false
             }
         }
     }
 
     func resetTrigger() { recentActionWins.removeAll() }
+
+    // MARK: - Still-image scoring (Developer → model check)
+
+    /// Score a still through the live pipeline (ported from CriClips' parity check).
+    /// `applyPreprocessing`: a full camera frame cut into the two stump crops from the
+    /// current calibration; otherwise an already-cropped input scored as both crops.
+    /// Completion runs on the main queue with the action score.
+    func scoreImage(_ uiImage: UIImage, applyPreprocessing: Bool, completion: @escaping (Float) -> Void) {
+        guard isModelLoaded, let model, let cgImage = uiImage.cgImage else { return }
+        let image = CIImage(cgImage: cgImage)
+        let w = StumpCrops.inputWidth, h = StumpCrops.inputHeight
+        let crops: (left: CIImage, right: CIImage)
+        if applyPreprocessing {
+            crops = stumpCrops(from: image)
+        } else {
+            let resized = image.transformed(by: CGAffineTransform(
+                scaleX: CGFloat(w) / image.extent.width, y: CGFloat(h) / image.extent.height))
+            crops = (resized, resized)
+        }
+        guard let left = createPixelBuffer(from: crops.left, width: w, height: h),
+              let right = createPixelBuffer(from: crops.right, width: w, height: h) else { return }
+        visionQueue.async { [weak self] in
+            guard let self else { return }
+            do {
+                let input = try MLDictionaryFeatureProvider(
+                    dictionary: [self.inputFeatureName: try self.makeNCHWArray(from: [left, right])])
+                let output = try model.prediction(from: input)
+                let outKey = output.featureNames.contains(self.outputFeatureName)
+                    ? self.outputFeatureName
+                    : (model.modelDescription.outputDescriptionsByName.keys.first ?? self.outputFeatureName)
+                guard let arr = output.featureValue(for: outKey)?.multiArrayValue else { return }
+                let action = max(arr[[0, 1] as [NSNumber]].floatValue, arr[[1, 1] as [NSNumber]].floatValue)
+                DispatchQueue.main.async { completion(action) }
+            } catch {
+                print("❌ [CricReel] scoreImage error: \(error)")
+            }
+        }
+    }
 
     // MARK: - Image Utilities
 

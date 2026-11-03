@@ -62,6 +62,10 @@ enum DismissalType: String, Codable, CaseIterable, Identifiable {
     case stumped
     case hitWicket
     case other
+    /// Between balls, not a delivery outcome. Retired out counts as a wicket; retired hurt
+    /// doesn't, and the batter may come back later.
+    case retiredHurt
+    case retiredOut
 
     var id: String { rawValue }
 
@@ -75,14 +79,21 @@ enum DismissalType: String, Codable, CaseIterable, Identifiable {
         case .stumped:         return "Stumped"
         case .hitWicket:       return "Hit Wicket"
         case .other:           return "Other"
+        case .retiredHurt:     return "Retired Hurt"
+        case .retiredOut:      return "Retired Out"
         }
     }
+
+    var isRetirement: Bool { self == .retiredHurt || self == .retiredOut }
+
+    /// Dismissals that can happen on a delivery (the scoring pad's wicket buttons).
+    static var onField: [DismissalType] { allCases.filter { !$0.isRetirement } }
 
     /// Whether the dismissal is credited to the bowler.
     var creditedToBowler: Bool {
         switch self {
         case .bowled, .caught, .caughtAndBowled, .lbw, .stumped, .hitWicket: return true
-        case .runOut, .other: return false
+        case .runOut, .other, .retiredHurt, .retiredOut: return false
         }
     }
 
@@ -102,7 +113,7 @@ enum DismissalType: String, Codable, CaseIterable, Identifiable {
     /// (plus rarities covered by "Other"). Byes/leg-byes: run out.
     static func valid(on extra: ExtraType) -> [DismissalType] {
         switch extra {
-        case .none:         return DismissalType.allCases
+        case .none:         return DismissalType.onField
         case .wide:         return [.runOut, .stumped, .hitWicket, .other]
         case .noBall:       return [.runOut, .other]
         case .bye, .legBye: return [.runOut, .other]
@@ -210,6 +221,8 @@ final class Match {
     var maxOversPerBowler: Int = 0
     /// Minimum number of distinct bowlers expected (informational / validation).
     var minBowlers: Int = 2
+    /// Last man stands: when one batter is left they bat on alone (no non-striker).
+    var lastManStands: Bool = false
 
     // Teams
     @Relationship var teamA: Team?
@@ -242,6 +255,7 @@ final class Match {
          noBallIsLegalBall: Bool = false,
          maxOversPerBowler: Int = 0,
          minBowlers: Int = 2,
+         lastManStands: Bool = false,
          teamA: Team? = nil,
          teamB: Team? = nil,
          teamAName: String = "",
@@ -266,6 +280,7 @@ final class Match {
         self.noBallIsLegalBall = noBallIsLegalBall
         self.maxOversPerBowler = maxOversPerBowler
         self.minBowlers = minBowlers
+        self.lastManStands = lastManStands
         self.teamA = teamA
         self.teamB = teamB
         self.teamAName = teamAName
@@ -433,4 +448,7 @@ final class Delivery {
     }
 
     var totalRuns: Int { runsOffBat + extraRuns }
+
+    /// A retirement recorded between balls (not bowled; skipped in bowling figures).
+    var isRetirement: Bool { dismissalType?.isRetirement ?? false }
 }

@@ -26,6 +26,7 @@ enum DeliveryKind {
 enum DeliveryFormatting {
 
     static func kind(_ d: Delivery) -> DeliveryKind {
+        if d.dismissalType == .retiredHurt { return .dot }
         if d.isWicket { return .wicket }
         if d.extraType == .none {
             if d.runsOffBat == 4 { return .four }
@@ -38,6 +39,8 @@ enum DeliveryFormatting {
 
     /// Short badge for the this-over strip and ball-by-ball list ("4", "6", "W", "1", "•", "Wd").
     static func badge(_ d: Delivery) -> String {
+        if d.dismissalType == .retiredHurt { return "RH" }
+        if d.dismissalType == .retiredOut { return "RO" }
         if d.isWicket {
             switch d.extraType {
             case .wide:   return "WdW"
@@ -57,6 +60,7 @@ enum DeliveryFormatting {
     /// Outcome phrase used in commentary and clip overlays. For a wicket this is only
     /// the dismissal type (no "OUT" prefix).
     static func outcome(_ d: Delivery) -> String {
+        if let t = d.dismissalType, t.isRetirement { return t.displayName }
         if d.isWicket {
             let how = d.dismissalType?.displayName ?? "Wicket"
             switch d.extraType {
@@ -83,7 +87,8 @@ enum DeliveryFormatting {
 
     /// "Bowler to Striker, FOUR"
     static func description(_ d: Delivery, lookup: PlayerLookup) -> String {
-        "\(lookup.name(d.bowlerID)) to \(lookup.name(d.strikerID)), \(outcome(d))"
+        if d.isRetirement { return "\(lookup.name(d.dismissedPlayerID)) \(outcome(d).lowercased())" }
+        return "\(lookup.name(d.bowlerID)) to \(lookup.name(d.strikerID)), \(outcome(d))"
     }
 
     /// Cricinfo-style dismissal text for a wicket delivery, e.g. "c Smith b Jones".
@@ -98,6 +103,8 @@ enum DeliveryFormatting {
         case .stumped:         return "st \(fielder ?? "†") b \(bowler)"
         case .hitWicket:       return "hit wicket b \(bowler)"
         case .runOut:          return fielder.map { "run out (\($0))" } ?? "run out"
+        case .retiredOut:      return "retired out"
+        case .retiredHurt:     return "retired hurt"
         case .other, .none:    return "out"
         }
     }

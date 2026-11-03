@@ -12,6 +12,15 @@
 		BFIL003 /* CameraManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF003 /* CameraManager.swift */; };
 		BFIL004 /* ModelProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF004 /* ModelProcessor.swift */; };
 		BFIL070 /* StumpCalibration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF070 /* StumpCalibration.swift */; };
+		BFIL088 /* BallFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF088 /* BallFilter.swift */; };
+		BFIL087 /* MatchSharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF087 /* MatchSharing.swift */; };
+		BFIL086 /* ScoringCorrections.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF086 /* ScoringCorrections.swift */; };
+		BFIL085 /* DeveloperView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF085 /* DeveloperView.swift */; };
+		BFIL084 /* Telemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF084 /* Telemetry.swift */; };
+		BFIL083 /* NetsReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF083 /* NetsReviewView.swift */; };
+		BFIL082 /* NetsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF082 /* NetsViews.swift */; };
+		BFIL081 /* NetsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF081 /* NetsModels.swift */; };
+		BFIL080 /* CaptureRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF080 /* CaptureRig.swift */; };
 		BFIL005 /* VideoWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF005 /* VideoWriter.swift */; };
 		BFIL006 /* RecordingConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF006 /* RecordingConfiguration.swift */; };
 		BFIL007 /* ScoringModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF007 /* ScoringModels.swift */; };
@@ -42,6 +51,11 @@
 		BFIL051 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FREF051 /* Preview Assets.xcassets */; };
 		BFIL052 /* fastvit_sa12_s04.mlpackage in Resources */ = {isa = PBXBuildFile; fileRef = FREF052 /* fastvit_sa12_s04.mlpackage */; };
 		BFIL060 /* ScoringEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF060 /* ScoringEngineTests.swift */; };
+		BFIL061 /* ClubRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF061 /* ClubRulesTests.swift */; };
+		BFIL062 /* VideoWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF062 /* VideoWriterTests.swift */; };
+		BFIL065 /* BallFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF065 /* BallFilterTests.swift */; };
+		BFIL066 /* BallCorrectionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF066 /* BallCorrectionsTests.swift */; };
+		BFIL064 /* HighlightBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF064 /* HighlightBuilderTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,6 +74,15 @@
 		FREF003 /* CameraManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraManager.swift; sourceTree = "<group>"; };
 		FREF004 /* ModelProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelProcessor.swift; sourceTree = "<group>"; };
 		FREF070 /* StumpCalibration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StumpCalibration.swift; sourceTree = "<group>"; };
+		FREF088 /* BallFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallFilter.swift; sourceTree = "<group>"; };
+		FREF087 /* MatchSharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchSharing.swift; sourceTree = "<group>"; };
+		FREF086 /* ScoringCorrections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringCorrections.swift; sourceTree = "<group>"; };
+		FREF085 /* DeveloperView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeveloperView.swift; sourceTree = "<group>"; };
+		FREF084 /* Telemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Telemetry.swift; sourceTree = "<group>"; };
+		FREF083 /* NetsReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetsReviewView.swift; sourceTree = "<group>"; };
+		FREF082 /* NetsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetsViews.swift; sourceTree = "<group>"; };
+		FREF081 /* NetsModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetsModels.swift; sourceTree = "<group>"; };
+		FREF080 /* CaptureRig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureRig.swift; sourceTree = "<group>"; };
 		FREF005 /* VideoWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoWriter.swift; sourceTree = "<group>"; };
 		FREF006 /* RecordingConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingConfiguration.swift; sourceTree = "<group>"; };
 		FREF007 /* ScoringModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringModels.swift; sourceTree = "<group>"; };
@@ -90,6 +113,11 @@
 		FREF051 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		FREF052 /* fastvit_sa12_s04.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = fastvit_sa12_s04.mlpackage; sourceTree = "<group>"; };
 		FREF060 /* ScoringEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringEngineTests.swift; sourceTree = "<group>"; };
+		FREF061 /* ClubRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubRulesTests.swift; sourceTree = "<group>"; };
+		FREF062 /* VideoWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoWriterTests.swift; sourceTree = "<group>"; };
+		FREF065 /* BallFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallFilterTests.swift; sourceTree = "<group>"; };
+		FREF066 /* BallCorrectionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallCorrectionsTests.swift; sourceTree = "<group>"; };
+		FREF064 /* HighlightBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightBuilderTests.swift; sourceTree = "<group>"; };
 		PROD000001 /* CricReel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CricReel.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		PROD000002 /* CricReelTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CricReelTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -138,6 +166,15 @@
 				FREF003 /* CameraManager.swift */,
 				FREF004 /* ModelProcessor.swift */,
 				FREF070 /* StumpCalibration.swift */,
+				FREF088 /* BallFilter.swift */,
+				FREF087 /* MatchSharing.swift */,
+				FREF086 /* ScoringCorrections.swift */,
+				FREF085 /* DeveloperView.swift */,
+				FREF084 /* Telemetry.swift */,
+				FREF083 /* NetsReviewView.swift */,
+				FREF082 /* NetsViews.swift */,
+				FREF081 /* NetsModels.swift */,
+				FREF080 /* CaptureRig.swift */,
 				FREF005 /* VideoWriter.swift */,
 				FREF006 /* RecordingConfiguration.swift */,
 				FREF007 /* ScoringModels.swift */,
@@ -183,6 +220,11 @@
 			isa = PBXGroup;
 			children = (
 				FREF060 /* ScoringEngineTests.swift */,
+				FREF061 /* ClubRulesTests.swift */,
+				FREF062 /* VideoWriterTests.swift */,
+				FREF065 /* BallFilterTests.swift */,
+				FREF066 /* BallCorrectionsTests.swift */,
+				FREF064 /* HighlightBuilderTests.swift */,
 			);
 			path = CricReelTests;
 			sourceTree = "<group>";
@@ -293,6 +335,15 @@
 				BFIL003 /* CameraManager.swift in Sources */,
 				BFIL004 /* ModelProcessor.swift in Sources */,
 				BFIL070 /* StumpCalibration.swift in Sources */,
+				BFIL088 /* BallFilter.swift in Sources */,
+				BFIL087 /* MatchSharing.swift in Sources */,
+				BFIL086 /* ScoringCorrections.swift in Sources */,
+				BFIL085 /* DeveloperView.swift in Sources */,
+				BFIL084 /* Telemetry.swift in Sources */,
+				BFIL083 /* NetsReviewView.swift in Sources */,
+				BFIL082 /* NetsViews.swift in Sources */,
+				BFIL081 /* NetsModels.swift in Sources */,
+				BFIL080 /* CaptureRig.swift in Sources */,
 				BFIL005 /* VideoWriter.swift in Sources */,
 				BFIL006 /* RecordingConfiguration.swift in Sources */,
 				BFIL007 /* ScoringModels.swift in Sources */,
@@ -327,6 +378,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				BFIL060 /* ScoringEngineTests.swift in Sources */,
+				BFIL061 /* ClubRulesTests.swift in Sources */,
+				BFIL062 /* VideoWriterTests.swift in Sources */,
+				BFIL065 /* BallFilterTests.swift in Sources */,
+				BFIL066 /* BallCorrectionsTests.swift in Sources */,
+				BFIL064 /* HighlightBuilderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -442,7 +498,10 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CricReel uses the camera to detect bowling actions and record ball clips.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "CricReel records sound with ball clips. You can turn this off in Settings.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "CricReel saves highlight reels and clips to your Photos library.";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_FILE = CricReel/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -474,7 +533,10 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CricReel uses the camera to detect bowling actions and record ball clips.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "CricReel records sound with ball clips. You can turn this off in Settings.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "CricReel saves highlight reels and clips to your Photos library.";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_FILE = CricReel/Info.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

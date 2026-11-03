@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import AVFoundation
 
 struct SettingsView: View {
     @ObservedObject var settings = SettingsStore.shared
@@ -38,6 +39,10 @@ struct SettingsView: View {
                     }
                 }
 
+                Section(header: Text("Sound"), footer: Text(soundFooter)) {
+                    Toggle("Record sound", isOn: $settings.recordAudio)
+                }
+
                 Section("Clip length") {
                     stepperRow("Pre-trigger", value: $settings.preTriggerDuration,
                                range: 0.5...3, step: 0.5, unit: "s")
@@ -47,10 +52,11 @@ struct SettingsView: View {
                                range: 2...20, step: 1, unit: "s")
                 }
 
-                Section(header: Text("Highlight overlay"),
-                        footer: Text("How far into each clip the result (badge + score change) appears. Capped at 1s before the clip ends.")) {
+                Section(header: Text("Highlights"),
+                        footer: Text("Result reveal: how far into each clip the result (badge + score change) appears, capped at 1s before the clip ends.")) {
                     stepperRow("Result reveal", value: $settings.overlayRevealDelay,
                                range: 0.5...5, step: 0.25, unit: "s")
+                    Toggle("Save reels to Photos", isOn: $settings.autoSaveReelsToPhotos)
                 }
 
                 Section(header: Text("Detection"),
@@ -67,9 +73,23 @@ struct SettingsView: View {
                     Stepper("Required: \(settings.requiredActionCount) frames",
                             value: $settings.requiredActionCount, in: 2...settings.windowSize)
                 }
+
+                Section {
+                    NavigationLink { DeveloperView() } label: {
+                        Label("Developer", systemImage: "hammer")
+                    }
+                }
             }
             .navigationTitle("Settings")
         }
+    }
+
+    private var soundFooter: String {
+        if settings.recordAudio && AVCaptureDevice.authorizationStatus(for: .audio) == .denied {
+            return "Microphone access is off, so clips are silent. Turn it on in iOS Settings → CricReel."
+        }
+        return "Clips and reels include sound from the microphone. While sound is on, a delivery "
+            + "is confirmed with a vibration only, so the beep isn't recorded. Pause stops camera and microphone."
     }
 
     private func stepperRow(_ label: String, value: Binding<Double>,

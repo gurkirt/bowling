@@ -25,9 +25,7 @@ struct ScoringView: View {
     @Query(sort: \Player.name) private var players: [Player]
     @ObservedObject private var settings = SettingsStore.shared
 
-    @StateObject private var cameraManager = CameraManager()
-    @StateObject private var modelProcessor = ModelProcessor()
-    @StateObject private var videoWriter = VideoWriter()
+    @StateObject private var rig = CaptureRig()
 
     @State private var activeInningsID: UUID?
     @State private var mode: ScoringMode = .auto
@@ -39,6 +37,8 @@ struct ScoringView: View {
     /// User-initiated pause: keeps the screen awake but fully stops camera + CNN.
     @State private var isManuallyPaused = false
     @State private var showingCommentary = false
+    @State private var showingRetire = false
+    @State private var showingCorrectBatter = false
     /// Stump calibration: shown once when scoring opens, and from the menu or preview.
     @State private var showingCalibration = false
     @State private var calibrated = false
@@ -55,47 +55,52 @@ struct ScoringView: View {
 
     var body: some View {
         Group {
-            if let innings {
+            // Calibration is inline rather than a sheet, so it can't be dropped by iOS
+            // when requested while another presentation is in flight.
+            if showingCalibration {
+                CaptureCalibrationPanel(rig: rig, stumpBox: $stumpBox) {
+                    calibrated = true
+                    showingCalibration = false
+                }
+            } else if let innings {
                 content(for: innings)
             } else {
                 ContentUnavailableView("No innings", systemImage: "exclamationmark.triangle")
             }
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle("Scoring")
+        .navigationTitle(showingCalibration ? "Calibrate" : "Scoring")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { showingSettings = true } label: { Label("Recording Settings", systemImage: "gearshape") }
                     Button { showingCalibration = true } label: { Label("Calibrate Stumps", systemImage: "viewfinder") }
+                    if canEditBatters {
+                        Button { showingRetire = true } label: { Label("Retire Batter…", systemImage: "cross.case") }
+                        Button { showingCorrectBatter = true } label: {
+                            Label("Correct Batter…", systemImage: "person.crop.circle.badge.exclamationmark")
+                        }
+                    }
                     Button(role: .destructive) { finishInnings() } label: { Label("End Innings", systemImage: "flag") }
                     Button(role: .destructive) { endMatch() } label: { Label("End Match", systemImage: "flag.checkered") }
                 } label: { Image(systemName: "ellipsis.circle") }
             }
         }
         .onAppear(perform: setup)
-        .onDisappear(perform: pauseEngine)
+        .onDisappear { rig.end() }
         .onReceive(NotificationCenter.default.publisher(for: .newClipSaved)) { handleClipSaved($0) }
         .onChange(of: mode) { _, _ in applyCaptureState() }
         .onChange(of: selectedBowlerID) { _, _ in applyCaptureState() }
         .onChange(of: showingEntry) { _, _ in applyCaptureState() }
-        .onChange(of: videoWriter.isCoolingDown) { _, _ in applyCaptureState() }
+        .onChange(of: rig.writer.isCoolingDown) { _, _ in applyCaptureState() }
         .onChange(of: isManuallyPaused) { _, _ in applyCaptureState() }
-        .onChange(of: showingCalibration) { _, open in
-            modelProcessor.publishesFullFrame = open
-            applyCaptureState()
-        }
+        .onChange(of: showingCalibration) { _, _ in applyCaptureState() }
+        .onChange(of: showingSettings) { _, open in if !open { rig.applySettings() } }
         .sheet(isPresented: $showingSettings) { SettingsView() }
-        .sheet(isPresented: $showingCalibration) {
-            StumpCalibrationView(frame: modelProcessor.fullFramePreview, box: $stumpBox) {
-                modelProcessor.stumpBox = stumpBox
-                calibrated = true
-                showingCalibration = false
-            }
-            .interactiveDismissDisabled()
-        }
         .sheet(isPresented: $showingBowlerPicker) { bowlerPickerSheet }
+        .sheet(isPresented: $showingRetire) { retireSheet }
+        .sheet(isPresented: $showingCorrectBatter) { correctBatterSheet }
         .sheet(isPresented: $showingEntry) { entrySheet }
         .navigationDestination(isPresented: $showingCommentary) { CommentaryView(match: match) }
     }
@@ -171,24 +176,15 @@ struct ScoringView: View {
                 // width, with the live status text overlaid ON it so what's happening
                 // (Watching / Recording / Cooldown / Paused / Starting) is unmistakable.
                 HStack(alignment: .top, spacing: 12) {
-                    ZStack {
-                        if let img = modelProcessor.previewImage {
-                            Image(uiImage: img).resizable().scaledToFit()
-                                .onTapGesture { showingCalibration = true }
-                                .overlay(StumpGuideOverlay(box: stumpBox))
-                        } else {
-                            Color.black
-                        }
-                        previewStatusOverlay
-                    }
-                    .aspectRatio(9.0 / 16.0, contentMode: .fit)  // full portrait frame
-                    .frame(maxWidth: .infinity, maxHeight: 420)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(.white.opacity(0.15)))
+                    CapturePreview(rig: rig, stumpBox: stumpBox,
+                                   status: rig.status(paused: isManuallyPaused,
+                                                      waitingFor: selectedBowlerID == nil
+                                                        ? "Select a bowler\nto start detection" : nil),
+                                   onTap: { showingCalibration = true })
 
                     VStack(spacing: 10) {
                         verticalModeSwitch
-                        pauseButton
+                        CapturePauseButton(isPaused: $isManuallyPaused)
                         Spacer(minLength: 0)
                         if pendingClipFilename != nil {
                             VStack(spacing: 4) {
@@ -229,87 +225,13 @@ struct ScoringView: View {
         }
     }
 
-    /// Manual battery pause — keeps the screen awake but stops camera + CNN entirely.
-    private var pauseButton: some View {
-        Button { isManuallyPaused.toggle() } label: {
-            VStack(spacing: 4) {
-                Image(systemName: isManuallyPaused ? "play.fill" : "pause.fill")
-                Text(isManuallyPaused ? "Resume" : "Pause").font(.caption2.weight(.semibold))
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.plain)
-        .background(isManuallyPaused ? AnyShapeStyle(Color.green) : AnyShapeStyle(.quaternary),
-                    in: RoundedRectangle(cornerRadius: 8))
-        .foregroundStyle(isManuallyPaused ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-    }
-
-    // MARK: - Preview status overlay
-
-    private enum DetectionPhase { case noCamera, pickBowler, paused, cooldown(Int), recording, starting, watching }
-
-    private var detectionPhase: DetectionPhase {
-        if !cameraManager.isAuthorized { return .noCamera }
-        if isManuallyPaused { return .paused }
-        if selectedBowlerID == nil { return .pickBowler }
-        if videoWriter.isRecording { return .recording }
-        if videoWriter.isCoolingDown { return .cooldown(videoWriter.cooldownRemaining) }
-        if videoWriter.isReadyForTrigger { return .watching }
-        return .starting
-    }
-
-    @ViewBuilder
-    private var previewStatusOverlay: some View {
-        switch detectionPhase {
-        case .recording:
-            cornerPill("record.circle.fill", "REC", .red)
-        case .watching:
-            cornerPill("dot.radiowaves.left.and.right", "Watching", .green)
-        case .starting:
-            centeredStatus("hourglass", "Starting camera…", .white.opacity(0.85))
-        case .cooldown(let n):
-            centeredStatus("moon.zzz.fill", "Camera paused\nCooldown \(n)s", .white.opacity(0.8))
-        case .paused:
-            centeredStatus("pause.circle.fill", "Paused\nTap Resume to watch", .white.opacity(0.85))
-        case .pickBowler:
-            centeredStatus("cricket.ball", "Select a bowler\nto start detection", .white.opacity(0.85))
-        case .noCamera:
-            centeredStatus("video.slash.fill", "Camera needed", .white)
-        }
-    }
-
-    private func centeredStatus(_ icon: String, _ text: String, _ color: Color) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon).font(.title)
-            Text(text).font(.caption.weight(.medium)).multilineTextAlignment(.center)
-        }
-        .foregroundStyle(color)
-        .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func cornerPill(_ icon: String, _ text: String, _ color: Color) -> some View {
-        VStack {
-            HStack {
-                HStack(spacing: 5) {
-                    Image(systemName: icon).font(.caption2)
-                    Text(text).font(.caption2.weight(.bold))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 9).padding(.vertical, 5)
-                .background(color.opacity(0.9), in: Capsule())
-                Spacer()
-            }
-            Spacer()
-        }
-        .padding(8)
-    }
-
     // MARK: - Scoring controls (Add Ball + equal buttons + this-over strip)
 
     private func scoringControls(_ innings: Innings, state: InningsState) -> some View {
         VStack(spacing: 12) {
             Button {
+                // A ball added by hand is a delivery the camera missed (when it was watching).
+                Telemetry.shared.event("manual_ball", captureReason)
                 pendingClipFilename = nil
                 showingEntry = true
             } label: {
@@ -322,7 +244,7 @@ struct ScoringView: View {
                 equalButton("Undo", systemImage: "arrow.uturn.backward", role: .destructive) { undoLast(innings) }
                     .disabled(innings.deliveries.isEmpty)
                 equalButton("Strike", systemImage: "arrow.left.arrow.right") { swapStrike(innings) }
-                    .disabled(innings.deliveries.isEmpty)
+                    .disabled(innings.deliveries.isEmpty || MatchScoring.isBattingAlone(state))
                 equalButton("Bowler", systemImage: "cricket.ball") { showingBowlerPicker = true }
             }
 
@@ -444,10 +366,10 @@ struct ScoringView: View {
 
     private var bowlerPickerSheet: some View {
         let current = innings
-        let eligible = current.map { MatchScoring.eligibleBowlers(for: $0, in: match, excluding: lastBowlerID($0)) } ?? []
+        let choice = current.map { MatchScoring.bowlerChoice(for: $0, in: match, excluding: lastBowlerID($0)) }
         let canUndo = current?.deliveries.isEmpty == false
         return BowlerPickerSheet(
-            bowlerIDs: eligible, lookup: lookup, current: selectedBowlerID,
+            bowlerIDs: choice?.ids ?? [], lookup: lookup, current: selectedBowlerID, note: choice?.note,
             onSelect: { selectedBowlerID = $0 },
             onUndo: canUndo ? { if let i = current { undoLast(i) } } : nil)
     }
@@ -456,84 +378,90 @@ struct ScoringView: View {
     private var entrySheet: some View {
         if let innings {
             let state = MatchScoring.state(for: innings, in: match)
-            let appeared = MatchScoring.appearedBatters(for: innings, in: match)
             let order = MatchScoring.battingOrder(for: innings, in: match)
-            let available = order.filter { !appeared.contains($0) }
+            let available = MatchScoring.availableBatters(for: innings, in: match)
             let lastBall = state.ballsThisOver == match.ballsPerOver - 1
+            let alone = MatchScoring.isBattingAlone(state)
             ScoringEntryView(
                 pendingClipFilename: pendingClipFilename,
                 bowlerName: lookup.name(selectedBowlerID),
                 strikerID: state.strikerID ?? order.first ?? UUID(),
-                nonStrikerID: state.nonStrikerID ?? UUID(),
+                nonStrikerID: state.nonStrikerID ?? state.strikerID ?? UUID(),
                 strikerName: lookup.name(state.strikerID),
-                nonStrikerName: lookup.name(state.nonStrikerID),
+                nonStrikerName: alone ? "—" : lookup.name(state.nonStrikerID),
                 fieldingSideIDs: MatchScoring.bowlingOrder(for: innings, in: match),
                 availableBatters: available,
                 isLastBallOfOver: lastBall,
                 lookup: lookup,
+                lastManStands: match.lastManStands,
+                battingAlone: alone,
                 onCommit: { input in commit(input, into: innings) },
                 onDiscardClip: { deletePendingClip() })
+        }
+    }
+
+    /// Batters can be retired / corrected once the innings has openers and is still live.
+    private var canEditBatters: Bool {
+        guard let innings, !innings.isComplete, !MatchScoring.needsOpeners(innings) else { return false }
+        return !MatchScoring.state(for: innings, in: match).isInningsComplete
+    }
+
+    @ViewBuilder
+    private var retireSheet: some View {
+        if let innings, let striker = MatchScoring.state(for: innings, in: match).strikerID {
+            let state = MatchScoring.state(for: innings, in: match)
+            RetireBatterSheet(strikerID: striker, nonStrikerID: state.nonStrikerID,
+                              availableBatters: MatchScoring.availableBatters(for: innings, in: match),
+                              lastManStands: match.lastManStands, lookup: lookup) { input in
+                commitRetirement(input, into: innings)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var correctBatterSheet: some View {
+        if let innings, let striker = MatchScoring.state(for: innings, in: match).strikerID {
+            let state = MatchScoring.state(for: innings, in: match)
+            let appeared = MatchScoring.appearedBatters(for: innings, in: match)
+            CorrectBatterSheet(strikerID: striker, nonStrikerID: state.nonStrikerID,
+                               candidates: MatchScoring.battingOrder(for: innings, in: match)
+                                   .filter { !appeared.contains($0) },
+                               lookup: lookup) { wrong, right in
+                MatchScoring.replaceBatter(wrong, with: right, in: innings)
+                MatchScoring.refreshCommentary(innings, lookup: lookup)
+            }
         }
     }
 
     // MARK: - Lifecycle
 
     private func setup() {
-        cameraManager.videoWriter = videoWriter
-        videoWriter.startCamera()
-        applySettings()
-        cameraManager.setFrameHandler { [weak videoWriter, weak modelProcessor] sampleBuffer in
-            videoWriter?.addFrame(sampleBuffer)
-            modelProcessor?.processFrame(sampleBuffer)
-        }
-        modelProcessor.onTriggerDetected = { [weak videoWriter] in videoWriter?.triggerRecording() }
-        // Keep the screen awake while scoring — deliveries can be minutes apart and the
-        // scorer shouldn't have to tap to wake the phone between balls.
-        UIApplication.shared.isIdleTimerDisabled = true
+        rig.begin(telemetryKind: "match", label: "\(match.teamAName) v \(match.teamBName)")
         if let innings {
             let s = MatchScoring.state(for: innings, in: match)
             if s.ballsThisOver > 0 { selectedBowlerID = currentOverBowlerID(innings) }
         }
-        applyCaptureState()
         if !calibrated { showingCalibration = true }
-    }
-
-    private func applySettings() {
-        let cfg = settings.recordingConfiguration
-        cameraManager.updateConfiguration(cfg)
-        videoWriter.updateConfiguration(cfg)
-        modelProcessor.scoreThreshold = settings.scoreThreshold
-        modelProcessor.windowSize = settings.windowSize
-        modelProcessor.requiredActionCount = settings.requiredActionCount
+        applyCaptureState()
     }
 
     /// Whether we should actively capture: only in auto mode, with a bowler chosen, the
     /// innings live, no ball-entry sheet up, not in cooldown, and not manually paused.
-    private var shouldCapture: Bool {
+    private var captureReason: String {
         let live = innings.map { !MatchScoring.state(for: $0, in: match).isInningsComplete } ?? false
-        return mode == .auto && selectedBowlerID != nil && live
-            && !showingEntry && !videoWriter.isCoolingDown && !isManuallyPaused
+        if !live { return "innings-over" }
+        if mode != .auto { return "manual-mode" }
+        if isManuallyPaused { return "paused" }
+        if selectedBowlerID == nil { return "no-bowler" }
+        if showingEntry { return "entry-sheet" }
+        if rig.writer.isCoolingDown { return "cooldown" }
+        return "watching"
     }
 
-    /// Drive camera + CNN together off `shouldCapture`. Stopping the camera during
-    /// cooldown / manual pause / bowler selection is the biggest power saving — the
-    /// tradeoff is a ~1s warm-up when capture resumes, which the scorer can offset by
-    /// lowering the cooldown.
-    /// While calibrating the camera runs (the calibration screen needs frames) but the CNN doesn't.
+    /// Camera + model run only while watching for a delivery (see CaptureRig.apply).
     private func applyCaptureState() {
-        let capture = shouldCapture && !showingCalibration
-        modelProcessor.isRunning = capture
-        if capture || showingCalibration {
-            cameraManager.startSession()   // self-guards if already running
-        } else {
-            cameraManager.stopSession()    // self-guards if already stopped
-        }
-    }
-
-    private func pauseEngine() {
-        modelProcessor.isRunning = false
-        cameraManager.stopSession()
-        UIApplication.shared.isIdleTimerDisabled = false
+        let reason = captureReason
+        rig.apply(capture: reason == "watching", calibrating: showingCalibration, reason: reason)
     }
 
     private func presentBowlerPicker(_ innings: Innings) {
@@ -557,6 +485,8 @@ struct ScoringView: View {
         guard let name = pendingClipFilename else { return }
         try? FileManager.default.removeItem(at: ClipStore.url(forClip: name))
         pendingClipFilename = nil
+        Telemetry.shared.count(.clipDiscarded)
+        Telemetry.shared.event("clip_discarded", "match")
     }
 
     // MARK: - Commit / undo / swap
@@ -564,7 +494,9 @@ struct ScoringView: View {
     private func commit(_ input: BallInput, into innings: Innings) {
         guard let bowlerID = selectedBowlerID else { return }
         let s = MatchScoring.state(for: innings, in: match)
-        guard let strikerID = s.strikerID, let nonStrikerID = s.nonStrikerID else { return }
+        guard let strikerID = s.strikerID else { return }
+        // Batting alone (last man stands): the striker stands in as the non-striker.
+        let nonStrikerID = s.nonStrikerID ?? strikerID
         let rules = MatchScoring.rules(for: match, innings: innings)
         let r = ScoringEngine.resolve(extra: input.extra, padRuns: input.padRuns, rules: rules)
         let commentary = ScoringEngine.commentary(
@@ -598,6 +530,28 @@ struct ScoringView: View {
         applyCaptureState()
     }
 
+    /// A retirement is recorded as a non-bowled delivery so it replays (and undoes) like
+    /// any other event; it's excluded from bowling figures and over quotas.
+    private func commitRetirement(_ input: RetirementInput, into innings: Innings) {
+        let s = MatchScoring.state(for: innings, in: match)
+        guard let strikerID = s.strikerID else { return }
+        let bowler = selectedBowlerID ?? lastBowlerID(innings)
+            ?? MatchScoring.bowlingOrder(for: innings, in: match).first ?? UUID()
+        let delivery = Delivery(
+            sequence: innings.deliveries.count,
+            overNumber: s.nextOverNumber, ballInOver: s.nextBallInOver,
+            strikerID: strikerID, nonStrikerID: s.nonStrikerID ?? strikerID, bowlerID: bowler,
+            isLegalDelivery: false, facedByBatsman: false,
+            isWicket: input.kind == .retiredOut, dismissalType: input.kind,
+            dismissedPlayerID: input.batterID, newBatterID: input.replacementID,
+            strikerAfterID: input.strikerAfterID, nonStrikerAfterID: input.nonStrikerAfterID,
+            commentary: "\(lookup.name(input.batterID)) \(input.kind.displayName.lowercased())"
+                + (input.replacementID.map { ", \(lookup.name($0)) comes in." } ?? "."))
+        context.insert(delivery)
+        innings.deliveries.append(delivery)
+        applyCaptureState()
+    }
+
     private func undoLast(_ innings: Innings) {
         guard let last = innings.orderedDeliveries.last else { return }
         if let clip = last.clipFilename {
@@ -608,7 +562,7 @@ struct ScoringView: View {
         // relationship synchronously.
         let remaining = innings.orderedDeliveries.filter { $0.id != last.id }
         let s = MatchScoring.state(for: innings, in: match, deliveries: remaining)
-        if s.ballsThisOver > 0, let prev = remaining.last {
+        if s.ballsThisOver > 0, let prev = remaining.last(where: { !$0.isRetirement }) {
             // Mid-over: keep bowling with the current over's bowler.
             selectedBowlerID = prev.bowlerID
             showingBowlerPicker = false
@@ -624,6 +578,7 @@ struct ScoringView: View {
     private func swapStrike(_ innings: Innings) {
         guard let last = innings.orderedDeliveries.last else { return }
         let s = MatchScoring.state(for: innings, in: match)
+        guard s.nonStrikerID != nil else { return }   // batting alone: nothing to swap
         last.strikerAfterID = s.nonStrikerID
         last.nonStrikerAfterID = s.strikerID
     }
@@ -635,7 +590,7 @@ struct ScoringView: View {
         innings.isComplete = true
         activeInningsID = innings.id   // stay on this innings for the break / result panel
         if innings.order == 1 { ensureSecondInnings() } else { match.status = .completed }
-        pauseEngine()
+        applyCaptureState()
     }
 
     private func startNextInnings() {
@@ -652,7 +607,7 @@ struct ScoringView: View {
     private func endMatch() {
         if let innings { innings.isComplete = true; activeInningsID = innings.id }
         match.status = .completed
-        pauseEngine()
+        applyCaptureState()
     }
 
     private func ensureSecondInnings() {
@@ -666,12 +621,12 @@ struct ScoringView: View {
 
     private func currentOverBowlerID(_ innings: Innings) -> UUID? {
         let over = MatchScoring.state(for: innings, in: match).nextOverNumber
-        return innings.orderedDeliveries.last(where: { $0.overNumber == over })?.bowlerID
+        return innings.orderedDeliveries.last(where: { $0.overNumber == over && !$0.isRetirement })?.bowlerID
     }
 
     private func lastBowlerID(_ innings: Innings) -> UUID? {
         let over = MatchScoring.state(for: innings, in: match).nextOverNumber
-        return innings.orderedDeliveries.last(where: { $0.overNumber < over })?.bowlerID
+        return innings.orderedDeliveries.last(where: { $0.overNumber < over && !$0.isRetirement })?.bowlerID
     }
 }
 

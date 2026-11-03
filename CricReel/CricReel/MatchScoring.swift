@@ -56,7 +56,8 @@ enum MatchScoring {
             wideIsLegalBall: match.wideIsLegalBall,
             noBallIsLegalBall: match.noBallIsLegalBall,
             lineupSize: max(2, match.playersPerSide),
-            target: target)
+            target: target,
+            lastManStands: match.lastManStands)
     }
 
     static func rules(for match: Match, innings: Innings) -> InningsRules {
@@ -92,12 +93,26 @@ enum MatchScoring {
             openers: openers(for: innings, in: match))
     }
 
+    /// Who can come in next (yet to bat first, then retired-hurt batters who may return).
+    static func availableBatters(for innings: Innings, in match: Match) -> [UUID] {
+        ScoringEngine.availableBatters(
+            battingOrder: battingOrder(for: innings, in: match),
+            deliveries: deliveryData(for: innings),
+            state: state(for: innings, in: match),
+            openers: openers(for: innings, in: match))
+    }
+
+    /// True when one batter is left batting on alone (last man stands).
+    static func isBattingAlone(_ state: InningsState) -> Bool {
+        state.strikerID != nil && state.nonStrikerID == nil
+    }
+
     // MARK: - Bowler quota
 
     /// Overs bowled (distinct over indices) per bowler in this innings.
     static func oversBowled(for innings: Innings) -> [UUID: Int] {
         var overs: [UUID: Set<Int>] = [:]
-        for d in innings.orderedDeliveries {
+        for d in innings.orderedDeliveries where !d.isRetirement {
             overs[d.bowlerID, default: []].insert(d.overNumber)
         }
         return overs.mapValues { $0.count }
@@ -106,12 +121,105 @@ enum MatchScoring {
     /// Bowlers eligible to bowl the next over: on the bowling side, not the bowler who
     /// bowled the previous over, and with quota remaining (if a max is set).
     static func eligibleBowlers(for innings: Innings, in match: Match, excluding lastBowler: UUID?) -> [UUID] {
+        bowlerChoice(for: innings, in: match, excluding: lastBowler).ids
+    }
+
+    /// Eligible bowlers plus a note explaining any restriction. Enforces "min bowlers":
+    /// once every remaining over is needed to reach the minimum, only bowlers who haven't
+    /// bowled yet are offered (falls back to everyone if that would leave nobody).
+    static func bowlerChoice(for innings: Innings, in match: Match,
+                             excluding lastBowler: UUID?) -> (ids: [UUID], note: String?) {
         let overs = oversBowled(for: innings)
         let maxOvers = match.maxOversPerBowler
-        return bowlingOrder(for: innings, in: match).filter { id in
+        let base = bowlingOrder(for: innings, in: match).filter { id in
             if id == lastBowler { return false }
             if maxOvers > 0, (overs[id] ?? 0) >= maxOvers { return false }
             return true
+        }
+        let used = Set(overs.keys)
+        let needNew = match.minBowlers - used.count
+        let oversLeft = match.oversPerInnings - state(for: innings, in: match).oversCompleted
+        guard needNew > 0, oversLeft > 0, needNew >= oversLeft else {
+            let note = needNew > 0 && match.minBowlers > 2
+                ? "At least \(match.minBowlers) bowlers must bowl: \(needNew) more needed in \(oversLeft) overs."
+                : nil
+            return (base, note)
+        }
+        let fresh = base.filter { !used.contains($0) }
+        if fresh.isEmpty { return (base, nil) }
+        return (fresh, "At least \(match.minBowlers) bowlers must bowl, so only bowlers who haven't bowled yet can bowl this over.")
+    }
+
+    // MARK: - Corrections
+
+    /// "Wrong batter entered": swap a batter for a lineup player who hasn't batted, in
+    /// every delivery of the innings (and the openers), so the record is as if the right
+    /// player had been entered from the start.
+    static func replaceBatter(_ wrong: UUID, with right: UUID, in innings: Innings) {
+        func fix(_ id: UUID) -> UUID { id == wrong ? right : id }
+        func fix(_ id: UUID?) -> UUID? { id.map { $0 == wrong ? right : $0 } }
+        innings.openerStrikerID = fix(innings.openerStrikerID)
+        innings.openerNonStrikerID = fix(innings.openerNonStrikerID)
+        for d in innings.deliveries {
+            d.strikerID = fix(d.strikerID)
+            d.nonStrikerID = fix(d.nonStrikerID)
+            d.strikerAfterID = fix(d.strikerAfterID)
+            d.nonStrikerAfterID = fix(d.nonStrikerAfterID)
+            d.newBatterID = fix(d.newBatterID)
+            d.dismissedPlayerID = fix(d.dismissedPlayerID)
+        }
+    }
+
+    /// The pad input that would have produced this delivery (for editing / commentary).
+    static func ballInput(from d: Delivery) -> BallInput {
+        var i = BallInput()
+        i.extra = d.extraType
+        switch d.extraType {
+        case .none, .noBall: i.padRuns = d.runsOffBat
+        case .wide:          i.padRuns = d.physicalRuns
+        case .bye, .legBye:  i.padRuns = d.extraRuns
+        }
+        i.isWicket = d.isWicket
+        i.dismissal = d.dismissalType
+        i.dismissedPlayerID = d.dismissedPlayerID
+        i.fielderID = d.fielderID
+        i.newBatterID = d.newBatterID
+        i.strikerAfterID = d.strikerAfterID
+        i.nonStrikerAfterID = d.nonStrikerAfterID
+        return i
+    }
+
+    /// Regenerate commentary text after edits (names / outcomes may have changed).
+    static func refreshCommentary(_ innings: Innings, lookup: PlayerLookup) {
+        for d in innings.deliveries where !d.isRetirement {
+            let resolved = ResolvedDelivery(runsOffBat: d.runsOffBat, extraRuns: d.extraRuns,
+                                            physicalRuns: d.physicalRuns, bowlerChargedRuns: d.bowlerChargedRuns,
+                                            isLegal: d.isLegalDelivery, faced: d.facedByBatsman)
+            d.commentary = ScoringEngine.commentary(
+                bowler: lookup.name(d.bowlerID), striker: lookup.name(d.strikerID),
+                input: ballInput(from: d), resolved: resolved,
+                dismissedName: d.dismissedPlayerID.map { lookup.name($0) },
+                fielderName: d.fielderID.map { lookup.name($0) })
+        }
+    }
+
+    /// After a past ball is edited: re-number every delivery's over/ball and re-derive who
+    /// was on strike from a replay. Explicit post-states (wickets, retirements, manual
+    /// strike swaps) are kept as recorded.
+    static func reflow(_ innings: Innings, in match: Match) {
+        let ordered = innings.orderedDeliveries
+        let pre = ScoringEngine.preStates(
+            battingOrder: battingOrder(for: innings, in: match),
+            deliveries: ordered.map(DeliveryData.init),
+            rules: rules(for: match, innings: innings),
+            openers: openers(for: innings, in: match))
+        for (d, st) in zip(ordered, pre) {
+            d.overNumber = st.nextOverNumber
+            d.ballInOver = st.nextBallInOver
+            if let striker = st.strikerID {
+                d.strikerID = striker
+                d.nonStrikerID = st.nonStrikerID ?? striker
+            }
         }
     }
 

@@ -24,6 +24,10 @@ struct WicketSheet: View {
     let isLastBallOfOver: Bool
     let lookup: PlayerLookup
     let clipFilename: String?
+    /// Last man stands: when no batter is left the survivor bats on alone.
+    var lastManStands = false
+    /// Only one batter at the crease (last man stands); `nonStrikerID` is a placeholder.
+    var battingAlone = false
 
     var onCommit: (BallInput) -> Void
     var onCancel: () -> Void
@@ -38,7 +42,15 @@ struct WicketSheet: View {
     @State private var strikerIsFirstResult = true
 
     private var dismissal: DismissalType { presetDismissal ?? .bowled }
-    private var allOut: Bool { availableBatters.isEmpty }
+    /// No batter left to come in.
+    private var noneLeft: Bool { availableBatters.isEmpty }
+    private var dismissedID: UUID {
+        (!battingAlone && dismissal.asksStrike && !dismissedIsStriker) ? nonStrikerID : strikerID
+    }
+    /// Last man stands: the other batter carries on alone instead of the innings ending.
+    private var survivorBatsAlone: Bool { noneLeft && lastManStands && !battingAlone }
+    private var survivorID: UUID { dismissedID == strikerID ? nonStrikerID : strikerID }
+    private var allOut: Bool { noneLeft && !survivorBatsAlone }
     /// Wides and no-balls are not legal deliveries, so the over continues after them.
     private var advancesOver: Bool { extra != .wide && extra != .noBall }
     private var endsOver: Bool { isLastBallOfOver && advancesOver }
@@ -71,7 +83,7 @@ struct WicketSheet: View {
                     }
                 }
 
-                if dismissal.asksStrike {
+                if dismissal.asksStrike && !battingAlone {
                     Section("Batter out") {
                         Picker("Batter out", selection: $dismissedIsStriker) {
                             Text(strikerName).tag(true)
@@ -100,7 +112,10 @@ struct WicketSheet: View {
                 }
 
                 Section("New batter") {
-                    if allOut {
+                    if survivorBatsAlone {
+                        Text("Last man stands — \(lookup.name(survivorID)) bats on alone.")
+                            .foregroundStyle(.secondary)
+                    } else if allOut {
                         Text("All out — no batter remaining.").foregroundStyle(.secondary)
                     } else {
                         Picker("Coming in", selection: $newBatterID) {
@@ -111,7 +126,7 @@ struct WicketSheet: View {
                     }
                 }
 
-                if !allOut && dismissal.asksStrike {
+                if !noneLeft && !battingAlone && dismissal.asksStrike {
                     Section(header: Text("On strike for next ball"),
                             footer: Text(endsOver ? "Over ends on this ball — strike rotates after this choice." : "")) {
                         let r = resultBatters()
@@ -161,11 +176,22 @@ struct WicketSheet: View {
         input.padRuns = dismissal == .runOut ? runsCompleted : 0
         input.isWicket = true
         input.dismissal = dismissal
-        input.dismissedPlayerID = (dismissal.asksStrike && !dismissedIsStriker) ? nonStrikerID : strikerID
+        input.dismissedPlayerID = dismissedID
         input.fielderID = dismissal.involvesFielder ? fielderID : nil
-        input.newBatterID = allOut ? nil : newBatterID
-        input.strikerAfterID = allOut ? nil : striker
-        input.nonStrikerAfterID = allOut ? nil : nonStriker
+        if survivorBatsAlone {
+            // Last man stands: no one comes in; the survivor faces every ball from now on.
+            input.strikerAfterID = survivorID
+            input.nonStrikerAfterID = nil
+        } else if battingAlone {
+            // The lone batter is out; a retired-hurt batter may come back to bat alone.
+            input.newBatterID = noneLeft ? nil : newBatterID
+            input.strikerAfterID = noneLeft ? nil : newBatterID
+            input.nonStrikerAfterID = nil
+        } else {
+            input.newBatterID = allOut ? nil : newBatterID
+            input.strikerAfterID = allOut ? nil : striker
+            input.nonStrikerAfterID = allOut ? nil : nonStriker
+        }
         onCommit(input)
         dismiss()
     }

@@ -11,41 +11,30 @@ import SwiftData
 struct MatchListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Match.date, order: .reverse) private var matches: [Match]
+    @Query(sort: \NetSession.date, order: .reverse) private var netSessions: [NetSession]
 
+    private enum HomeMode: String, CaseIterable { case matches = "Matches", nets = "Nets" }
+    @State private var section: HomeMode = .matches
     @State private var showingSetup = false
+    @State private var showingNetsSetup = false
     @State private var navPath = NavigationPath()
 
     var body: some View {
         NavigationStack(path: $navPath) {
             List {
-                if matches.isEmpty {
-                    ContentUnavailableView {
-                        VStack(spacing: 12) {
-                            Image("CricReelLogo")
-                                .resizable().scaledToFit()
-                                .frame(height: 120)
-                                .clipShape(RoundedRectangle(cornerRadius: 20))
-                            Text("No Matches").font(.title3.bold())
-                        }
-                    } description: {
-                        Text("Create a match to start scoring and capturing highlights.")
-                    } actions: {
-                        Button { showingSetup = true } label: {
-                            Label("New Match", systemImage: "plus")
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
+                Picker("Mode", selection: $section) {
+                    ForEach(HomeMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
-                ForEach(matches) { match in
-                    NavigationLink(value: match) {
-                        MatchRow(match: match)
-                    }
-                }
-                .onDelete { offsets in
-                    for i in offsets { context.delete(matches[i]) }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+
+                switch section {
+                case .matches: matchRows
+                case .nets: netsRows
                 }
             }
-            .navigationTitle("Matches")
+            .navigationTitle(section.rawValue)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Image("CricReelLogo")
@@ -54,16 +43,88 @@ struct MatchListView: View {
                         .accessibilityLabel("CricReel")
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button { showingSetup = true } label: { Image(systemName: "plus") }
+                    Button {
+                        if section == .matches { showingSetup = true } else { showingNetsSetup = true }
+                    } label: { Image(systemName: "plus") }
                 }
             }
             .navigationDestination(for: Match.self) { match in
                 MatchHomeView(match: match)
             }
+            .navigationDestination(for: NetSession.self) { session in
+                NetSessionView(session: session)
+            }
+            .navigationDestination(for: NetsCaptureRoute.self) { route in
+                NetsCaptureView(session: route.session)
+            }
             .sheet(isPresented: $showingSetup) {
                 MatchSetupView { created in
                     navPath.append(created)
                 }
+            }
+            .sheet(isPresented: $showingNetsSetup) {
+                NetSessionSetupView { created in
+                    // Open the session, then go straight into capture.
+                    navPath.append(created)
+                    navPath.append(NetsCaptureRoute(session: created))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var matchRows: some View {
+        if matches.isEmpty {
+            ContentUnavailableView {
+                VStack(spacing: 12) {
+                    Image("CricReelLogo")
+                        .resizable().scaledToFit()
+                        .frame(height: 120)
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                    Text("No Matches").font(.title3.bold())
+                }
+            } description: {
+                Text("Create a match to start scoring and capturing highlights.")
+            } actions: {
+                Button { showingSetup = true } label: {
+                    Label("New Match", systemImage: "plus")
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        ForEach(matches) { match in
+            NavigationLink(value: match) {
+                MatchRow(match: match)
+            }
+        }
+        .onDelete { offsets in
+            for i in offsets { context.delete(matches[i]) }
+        }
+    }
+
+    @ViewBuilder
+    private var netsRows: some View {
+        if netSessions.isEmpty {
+            ContentUnavailableView {
+                Label("No Nets Sessions", systemImage: "figure.cricket")
+            } description: {
+                Text("Record every delivery at nets, tagged by batter (and bowler if you like), then review them in slow motion.")
+            } actions: {
+                Button { showingNetsSetup = true } label: {
+                    Label("New Nets Session", systemImage: "plus")
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        ForEach(netSessions) { session in
+            NavigationLink(value: session) {
+                NetSessionRow(session: session)
+            }
+        }
+        .onDelete { offsets in
+            for i in offsets {
+                netSessions[i].deleteClipFiles()
+                context.delete(netSessions[i])
             }
         }
     }
@@ -104,6 +165,8 @@ private struct MatchRow: View {
 struct MatchHomeView: View {
     @Bindable var match: Match
     @Query(sort: \Player.name) private var players: [Player]
+    @State private var showingRematch = false
+    @State private var rematch: Match?
 
     private var lookup: PlayerLookup { PlayerLookup(players) }
 
@@ -136,6 +199,14 @@ struct MatchHomeView: View {
                 }
             }
 
+            Section {
+                Button { showingRematch = true } label: {
+                    Label("Rematch", systemImage: "arrow.triangle.2.circlepath")
+                }
+            } footer: {
+                Text("Same teams, playing XIs and format — just do the toss.")
+            }
+
             if match.status != .completed {
                 Section {
                     Button(role: .destructive) {
@@ -148,6 +219,10 @@ struct MatchHomeView: View {
         }
         .navigationTitle("\(match.teamAName) vs \(match.teamBName)")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showingRematch) {
+            MatchSetupView(rematch: match) { rematch = $0 }
+        }
+        .navigationDestination(item: $rematch) { MatchHomeView(match: $0) }
     }
 
     // MARK: - Summary card
@@ -270,22 +345,6 @@ struct MatchHomeView: View {
 
     /// Human-readable result once both innings exist and the match is decided.
     private var matchResult: String? {
-        guard match.status == .completed || match.innings.contains(where: { $0.order == 2 }) else { return nil }
-        guard let first = match.innings.first(where: { $0.order == 1 }),
-              let second = match.innings.first(where: { $0.order == 2 }) else { return nil }
-        let s1 = MatchScoring.state(for: first, in: match)
-        let s2 = MatchScoring.state(for: second, in: match)
-        let firstName = first.battingTeamIsA ? match.teamAName : match.teamBName
-        let secondName = second.battingTeamIsA ? match.teamAName : match.teamBName
-        if s2.totalRuns > s1.totalRuns {
-            let wktsLeft = max(0, match.playersPerSide - 1 - s2.wickets)
-            return "\(secondName) won by \(wktsLeft) wicket\(wktsLeft == 1 ? "" : "s")"
-        }
-        if !second.isComplete { return nil }
-        if s1.totalRuns > s2.totalRuns {
-            let by = s1.totalRuns - s2.totalRuns
-            return "\(firstName) won by \(by) run\(by == 1 ? "" : "s")"
-        }
-        return "Match tied"
+        MatchScoring.result(for: match)
     }
 }

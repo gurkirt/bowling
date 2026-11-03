@@ -14,6 +14,8 @@ struct ScoringPad: View {
     /// (extra, dismissal) — extra is the armed modifier, so run-outs/stumpings on
     /// wides and no-balls are scored as such.
     var onWicket: (ExtraType, DismissalType) -> Void
+    /// Hide the wicket buttons (editing a past non-wicket ball).
+    var showsWickets = true
 
     @State private var armedExtra: ExtraType?
 
@@ -37,10 +39,11 @@ struct ScoringPad: View {
                 runsGrid
             }
 
+            if showsWickets {
             VStack(alignment: .leading, spacing: 8) {
                 Text("WICKET").font(.caption).foregroundStyle(.secondary)
                 LazyVGrid(columns: outColumns, spacing: 8) {
-                    ForEach(DismissalType.allCases) { type in
+                    ForEach(DismissalType.onField) { type in
                         let valid = validWickets.contains(type)
                         Button { onWicket(armedExtra ?? .none, type) } label: {
                             Text(type.displayName).font(.subheadline.bold())
@@ -51,6 +54,7 @@ struct ScoringPad: View {
                         .opacity(valid ? 1 : 0.3)
                     }
                 }
+            }
             }
         }
     }

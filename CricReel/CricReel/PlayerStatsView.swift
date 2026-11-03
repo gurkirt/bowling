@@ -27,9 +27,11 @@ struct PlayerStatsView: View {
                 ForEach(players) { player in
                     NavigationLink {
                         PlayerStatDetail(
-                            name: player.name,
+                            player: player,
                             batting: batting[player.id],
-                            bowling: bowling[player.id])
+                            bowling: bowling[player.id],
+                            deliveries: allDeliveries,
+                            lookup: lookup)
                     } label: {
                         HStack {
                             Text(player.name)
@@ -46,12 +48,48 @@ struct PlayerStatsView: View {
 }
 
 private struct PlayerStatDetail: View {
-    let name: String
+    let player: Player
     let batting: BattingLine?
     let bowling: BowlingLine?
+    let deliveries: [Delivery]
+    let lookup: PlayerLookup
+
+    @ObservedObject private var builder = HighlightBuilder.shared
+    @State private var playing: PlayableURL?
+
+    /// Clip-bearing deliveries in match order.
+    private func clips(_ include: (Delivery) -> Bool) -> [Delivery] {
+        deliveries
+            .filter { include($0) && ClipStore.clipExists($0.clipFilename) && $0.innings?.match != nil }
+            .sorted { ($0.innings?.match?.date ?? .distantPast, $0.sequence)
+                    < ($1.innings?.match?.date ?? .distantPast, $1.sequence) }
+    }
+
+    private var boundaries: [Delivery] {
+        clips { $0.strikerID == player.id && ($0.highlightTags.contains(.four) || $0.highlightTags.contains(.six)) }
+    }
+
+    private var wickets: [Delivery] {
+        clips { $0.bowlerID == player.id && $0.isWicket && ($0.dismissalType?.creditedToBowler ?? false) }
+    }
 
     var body: some View {
         List {
+            Section {
+                reelButton("Boundaries", systemImage: "flame", deliveries: boundaries, suffix: "boundaries",
+                           focus: OverlayFocus(batterID: player.id),
+                           figures: batting.map { [FiguresText.battingLine($0, name: player.name)] } ?? [])
+                reelButton("Wickets", systemImage: "figure.cricket", deliveries: wickets, suffix: "wickets",
+                           focus: OverlayFocus(bowlerID: player.id),
+                           figures: bowling.map { [FiguresText.bowlingLine($0, name: player.name)] } ?? [])
+                if let msg = builder.statusMessage, builder.isBuilding {
+                    Text(msg).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Reels")
+            } footer: {
+                Text("Every captured boundary hit / wicket taken across all matches.")
+            }
             Section("Batting") {
                 if let b = batting {
                     statRow("Runs", "\(b.runs)")
@@ -74,8 +112,37 @@ private struct PlayerStatDetail: View {
                 }
             }
         }
-        .navigationTitle(name)
+        .navigationTitle(player.name)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $playing) { ReelPlayerView(url: $0.url) }
+    }
+
+    private func reelButton(_ title: String, systemImage: String,
+                            deliveries: [Delivery], suffix: String,
+                            focus: OverlayFocus, figures: [String]) -> some View {
+        Button {
+            Task {
+                let reelClips = deliveries.compactMap { d -> ReelClip? in
+                    guard let match = d.innings?.match else { return nil }
+                    return builder.reelClips(from: [d], match: match, lookup: lookup, focus: focus).first
+                }
+                let name = "\(player.effectiveReelName)_\(suffix)".replacingOccurrences(of: " ", with: "")
+                let cards = ReelCards(title: "\(player.name) — \(title.lowercased())",
+                                      teams: "\(deliveries.count) clips",
+                                      details: "CricReel journeys", scores: [], result: nil, figures: figures)
+                if let url = await builder.buildReel(clips: reelClips, name: name, cards: cards) {
+                    playing = PlayableURL(url: url)
+                }
+            }
+        } label: {
+            HStack {
+                Label(title, systemImage: systemImage)
+                Spacer()
+                Text(deliveries.isEmpty ? "No clips" : "\(deliveries.count)")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .disabled(deliveries.isEmpty || builder.isBuilding)
     }
 
     private func statRow(_ label: String, _ value: String) -> some View {
