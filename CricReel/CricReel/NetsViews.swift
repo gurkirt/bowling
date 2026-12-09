@@ -403,13 +403,15 @@ struct NetsCaptureView: View {
         if session.tagsBowlers && session.autoAdvanceBowler {
             session.currentBowlerID = session.nextBowler(after: session.currentBowlerID)
         }
+        // Queued; uploads start once the capture screen closes.
+        CloudSync.shared.requestSync()
     }
 
     /// Remove the most recent delivery (a false trigger) and its clip; step the bowler
     /// rotation back so the next ball is tagged correctly.
     private func discardLast() {
         guard let last = session.orderedDeliveries.last else { return }
-        if let f = last.clipFilename { try? FileManager.default.removeItem(at: ClipStore.url(forClip: f)) }
+        last.deleteClipFile()
         if session.tagsBowlers && session.autoAdvanceBowler, let b = last.bowlerID {
             session.currentBowlerID = b
         }

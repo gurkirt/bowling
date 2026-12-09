@@ -64,11 +64,11 @@ final class NetSession {
         return bowlerIDs[(i + 1) % bowlerIDs.count]
     }
 
-    /// Delete the session's clip files (call before deleting the session).
+    /// Delete the session's clip files, on the phone and in the cloud (call before
+    /// deleting the session).
+    @MainActor
     func deleteClipFiles() {
-        for d in deliveries {
-            if let f = d.clipFilename { try? FileManager.default.removeItem(at: ClipStore.url(forClip: f)) }
-        }
+        for d in deliveries { d.deleteClipFile() }
     }
 }
 
@@ -82,6 +82,23 @@ final class NetDelivery {
     var clipFilename: String?
     var session: NetSession?
 
+    // Cloud copy (see CloudSync). Records what the cloud holds today, so a change of
+    // batter / bowler after the fact can be turned into a move / rename there.
+    /// The uploaded file; nil until uploaded.
+    var cloudFileID: String?
+    /// Folder the file sits in (the batter's Batting folder).
+    var cloudFolderID: String?
+    /// Batter / bowler folder keys and file name the cloud copy was filed under.
+    var cloudBatterKey: String?
+    var cloudBowlerKey: String?
+    var cloudFileName: String?
+    /// Link to the file in the bowler's Bowling folder.
+    var cloudShortcutID: String?
+    /// View link to the file.
+    var cloudLink: String?
+    /// Last sync error for this clip, cleared on success.
+    var cloudError: String?
+
     init(id: UUID = UUID(),
          timestamp: Date = .now,
          sequence: Int,
@@ -94,5 +111,19 @@ final class NetDelivery {
         self.batterID = batterID
         self.bowlerID = bowlerID
         self.clipFilename = clipFilename
+    }
+
+    /// What the cloud holds for this clip today.
+    var cloudState: CloudClipState {
+        CloudClipState(fileID: cloudFileID, batterKey: cloudBatterKey, bowlerKey: cloudBowlerKey,
+                       fileName: cloudFileName, shortcutID: cloudShortcutID)
+    }
+
+    /// Remove the clip from the phone and queue its removal from the cloud. Call before
+    /// deleting the delivery.
+    @MainActor
+    func deleteClipFile() {
+        if let f = clipFilename { try? FileManager.default.removeItem(at: ClipStore.url(forClip: f)) }
+        CloudSync.shared.enqueueDeletion(fileID: cloudFileID, shortcutID: cloudShortcutID)
     }
 }

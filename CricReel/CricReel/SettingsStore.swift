@@ -53,6 +53,14 @@ final class SettingsStore: ObservableObject {
     /// Dev mode: log battery/thermal/CPU during Score Live and Nets (Settings → Developer).
     @Published var recordTelemetry: Bool { didSet { persist() } }
 
+    // Cloud backup of nets clips (Settings → Cloud Backup).
+    /// Google OAuth client ID (type iOS), "….apps.googleusercontent.com".
+    @Published var cloudClientID: String { didSet { persist() } }
+    /// Upload and re-file clips automatically (otherwise only on "Sync Now").
+    @Published var cloudAutoSync: Bool { didSet { persist() } }
+    /// Upload clips over Wi‑Fi only.
+    @Published var cloudWiFiOnly: Bool { didSet { persist() } }
+
     private let d = UserDefaults.standard
 
     private init() {
@@ -79,6 +87,10 @@ final class SettingsStore: ObservableObject {
         overlayRevealDelay = d.object(forKey: "overlayDelay") as? Double ?? 1.0
         autoSaveReelsToPhotos = d.object(forKey: "autoSaveReels") as? Bool ?? false
         recordTelemetry = d.object(forKey: "telemetry") as? Bool ?? true
+        cloudClientID = d.string(forKey: "cloudClientID")
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CricReelGoogleClientID") as? String) ?? ""
+        cloudAutoSync = d.object(forKey: "cloudAutoSync") as? Bool ?? true
+        cloudWiFiOnly = d.object(forKey: "cloudWiFiOnly") as? Bool ?? true
     }
 
     private func persist() {
@@ -95,6 +107,9 @@ final class SettingsStore: ObservableObject {
         d.set(overlayRevealDelay, forKey: "overlayDelay")
         d.set(autoSaveReelsToPhotos, forKey: "autoSaveReels")
         d.set(recordTelemetry, forKey: "telemetry")
+        d.set(cloudClientID, forKey: "cloudClientID")
+        d.set(cloudAutoSync, forKey: "cloudAutoSync")
+        d.set(cloudWiFiOnly, forKey: "cloudWiFiOnly")
     }
 
     var recordingConfiguration: RecordingConfiguration {

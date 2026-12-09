@@ -65,6 +65,7 @@ final class CaptureRig: ObservableObject {
     }
 
     /// Call when the capture screen appears.
+    @MainActor
     func begin(telemetryKind: String, label: String) {
         writer.startCamera()
         applySettings()
@@ -72,15 +73,19 @@ final class CaptureRig: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = true
         Telemetry.shared.captureState = { [weak self] in self?.telemetryState() ?? .init() }
         Telemetry.shared.begin(kind: telemetryKind, label: label)
+        // Hold cloud uploads while recording; they resume when the screen closes.
+        CloudSync.shared.captureStarted()
     }
 
     /// Call when the capture screen goes away.
+    @MainActor
     func end() {
         model.isRunning = false
         camera.stopSession()
         UIApplication.shared.isIdleTimerDisabled = false
         Telemetry.shared.end()
         Telemetry.shared.captureState = nil
+        CloudSync.shared.captureEnded()
     }
 
     func applySettings() {

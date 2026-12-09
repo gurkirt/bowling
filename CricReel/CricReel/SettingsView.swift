@@ -75,6 +75,12 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink { CloudSettingsView() } label: {
+                        Label("Cloud Backup", systemImage: "icloud.and.arrow.up")
+                    }
+                }
+
+                Section {
                     NavigationLink { DeveloperView() } label: {
                         Label("Developer", systemImage: "hammer")
                     }

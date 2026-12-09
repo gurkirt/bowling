@@ -9,6 +9,7 @@ import SwiftUI
 
 struct AppRootView: View {
     @ObservedObject private var settings = SettingsStore.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView {
@@ -24,5 +25,9 @@ struct AppRootView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .preferredColorScheme(settings.appearance.colorScheme)
+        // Pick up clips captured, re-tagged or players renamed since the last sync.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { CloudSync.shared.requestSync() }
+        }
     }
 }

@@ -54,6 +54,9 @@ struct PlayerLookup {
         return namesByID[id] ?? "Unknown"
     }
 
+    /// Full name, or nil for an unknown / deleted player.
+    func fullName(_ id: UUID) -> String? { namesByID[id] }
+
     /// Short display name for scoreboard / reels.
     func reel(_ id: UUID?) -> String {
         guard let id else { return "—" }

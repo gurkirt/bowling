@@ -123,7 +123,7 @@ struct MatchListView: View {
         }
         .onDelete { offsets in
             for i in offsets {
-                netSessions[i].deleteClipFiles()
+                netSessions[i].deleteClipFiles()   // phone and cloud
                 context.delete(netSessions[i])
             }
         }

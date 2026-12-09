@@ -4,7 +4,8 @@
 //
 //  A nets session: resume capture, per-batter / per-bowler counts, and the clips —
 //  filter by batter or bowler, swipe through them in slow motion, share, save to Photos
-//  or delete (singly or in a multi-selection).
+//  or delete (singly or in a multi-selection), and fix who batted / bowled after the fact
+//  (one clip, a selection, or from one ball on). Shows each clip's cloud state.
 //
 
 import SwiftUI
@@ -24,6 +25,8 @@ struct NetSessionView: View {
     @State private var selection: Set<UUID> = []
     @State private var thumbnails: [String: UIImage] = [:]
     @State private var photoMessage: String?
+    @State private var tagging: NetsTagRequest?
+    @ObservedObject private var cloud = CloudSync.shared
 
     private var lookup: PlayerLookup { PlayerLookup(players) }
 
@@ -43,6 +46,7 @@ struct NetSessionView: View {
                         .font(.headline)
                 }
                 summaryRows
+                if cloud.isSignedIn { cloudRow }
             }
 
             Section {
@@ -80,6 +84,12 @@ struct NetSessionView: View {
                     ShareLink(items: selectedURLs) { Label("Share", systemImage: "square.and.arrow.up") }
                         .disabled(selection.isEmpty)
                     Spacer()
+                    Button {
+                        let picked = session.orderedDeliveries.filter { selection.contains($0.id) }
+                        tagging = NetsTagRequest(deliveries: picked, title: "Tag \(picked.count) Clips")
+                    } label: { Label("Tag", systemImage: "person.crop.circle.badge.checkmark") }
+                    .disabled(selection.isEmpty)
+                    Spacer()
                     Button { Task { await saveSelectedToPhotos() } } label: {
                         Label("Save", systemImage: "photo.on.rectangle.angled")
                     }
@@ -101,6 +111,9 @@ struct NetSessionView: View {
                                               set: { if !$0 { photoMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(photoMessage ?? "") }
+        .sheet(item: $tagging, onDismiss: { selection.removeAll() }) { request in
+            NetsTagSheet(session: session, deliveries: request.deliveries, title: request.title)
+        }
         .task(id: session.deliveries.count) { await loadThumbnails() }
     }
 
@@ -180,6 +193,7 @@ struct NetSessionView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
+            cloudBadge(d)
             if !editMode.isEditing, ClipStore.clipExists(d.clipFilename) {
                 Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Color.accentColor)
             }
@@ -189,7 +203,24 @@ struct NetSessionView: View {
             guard !editMode.isEditing, let f = d.clipFilename, ClipStore.clipExists(f) else { return }
             playing = clipItem(d, filename: f)
         }
+        .swipeActions(edge: .leading) {
+            Button { tag([d]) } label: { Label("Tag", systemImage: "person.crop.circle.badge.checkmark") }
+                .tint(.indigo)
+        }
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) { delete([d]) } label: { Label("Delete", systemImage: "trash") }
+        }
         .contextMenu {
+            Button { tag([d]) } label: { Label("Edit Batter / Bowler…", systemImage: "person.crop.circle.badge.checkmark") }
+            Button {
+                let rest = session.orderedDeliveries.filter { $0.sequence >= d.sequence }
+                tagging = NetsTagRequest(deliveries: rest, title: "From #\(d.sequence + 1) On")
+            } label: { Label("Retag From This Ball On…", systemImage: "arrow.down.to.line") }
+            if let link = d.cloudLink.flatMap(URL.init(string:)) {
+                Button { UIPasteboard.general.url = link } label: {
+                    Label("Copy Cloud Link", systemImage: "link")
+                }
+            }
             if let f = d.clipFilename, ClipStore.clipExists(f) {
                 ShareLink(item: ClipStore.url(forClip: f)) { Label("Share", systemImage: "square.and.arrow.up") }
                 Button { Task { await save([d]) } } label: {
@@ -197,6 +228,61 @@ struct NetSessionView: View {
                 }
             }
             Button(role: .destructive) { delete([d]) } label: { Label("Delete", systemImage: "trash") }
+        }
+    }
+
+    // MARK: - Tagging & cloud
+
+    private func tag(_ deliveries: [NetDelivery]) {
+        guard let d = deliveries.first else { return }
+        tagging = NetsTagRequest(deliveries: deliveries,
+                                 title: deliveries.count == 1 ? "Clip #\(d.sequence + 1)" : "Tag \(deliveries.count) Clips")
+    }
+
+    @ViewBuilder
+    private func cloudBadge(_ d: NetDelivery) -> some View {
+        switch cloud.status(of: d, lookup: lookup) {
+        case .off:
+            EmptyView()
+        case .pending:
+            Image(systemName: "icloud.and.arrow.up").foregroundStyle(.secondary)
+                .accessibilityLabel("Waiting to sync")
+        case .synced:
+            Image(systemName: "checkmark.icloud").foregroundStyle(.green)
+                .accessibilityLabel("In the cloud")
+        case .failed(let message):
+            Image(systemName: "exclamationmark.icloud").foregroundStyle(.orange)
+                .accessibilityLabel("Sync failed: \(message)")
+        }
+    }
+
+    private var cloudRow: some View {
+        let pending = session.deliveries.filter {
+            if case .pending = cloud.status(of: $0, lookup: lookup) { return true } else { return false }
+        }.count
+        let failed = session.deliveries.filter {
+            if case .failed = cloud.status(of: $0, lookup: lookup) { return true } else { return false }
+        }.count
+        return HStack {
+            Label {
+                if cloud.isSyncing, let p = cloud.progress {
+                    Text("Syncing \(p.done)/\(p.total)…")
+                } else if pending + failed == 0 {
+                    Text("All clips in \(cloud.store.providerName)")
+                } else {
+                    Text([pending > 0 ? "\(pending) to sync" : nil, failed > 0 ? "\(failed) failed" : nil]
+                        .compactMap { $0 }.joined(separator: " · "))
+                }
+            } icon: { Image(systemName: "icloud") }
+            .font(.subheadline)
+            Spacer()
+            if !cloud.isSyncing && pending + failed > 0 {
+                Button("Sync Now") {
+                    for d in session.deliveries { d.cloudError = nil }
+                    cloud.requestSync(force: true)
+                }
+                .font(.subheadline)
+            }
         }
     }
 
@@ -225,7 +311,7 @@ struct NetSessionView: View {
 
     private func delete(_ deliveries: [NetDelivery]) {
         for d in deliveries {
-            if let f = d.clipFilename { try? FileManager.default.removeItem(at: ClipStore.url(forClip: f)) }
+            d.deleteClipFile()
             session.deliveries.removeAll { $0.id == d.id }
             context.delete(d)
         }

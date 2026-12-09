@@ -12,6 +12,11 @@
 		BFIL003 /* CameraManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF003 /* CameraManager.swift */; };
 		BFIL004 /* ModelProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF004 /* ModelProcessor.swift */; };
 		BFIL070 /* StumpCalibration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF070 /* StumpCalibration.swift */; };
+		BFIL089 /* CloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF089 /* CloudStore.swift */; };
+		BFIL090 /* GoogleDriveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF090 /* GoogleDriveStore.swift */; };
+		BFIL091 /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF091 /* CloudSync.swift */; };
+		BFIL092 /* NetsTagSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF092 /* NetsTagSheet.swift */; };
+		BFIL093 /* CloudSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF093 /* CloudSettingsView.swift */; };
 		BFIL088 /* BallFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF088 /* BallFilter.swift */; };
 		BFIL087 /* MatchSharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF087 /* MatchSharing.swift */; };
 		BFIL086 /* ScoringCorrections.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF086 /* ScoringCorrections.swift */; };
@@ -53,6 +58,7 @@
 		BFIL060 /* ScoringEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF060 /* ScoringEngineTests.swift */; };
 		BFIL061 /* ClubRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF061 /* ClubRulesTests.swift */; };
 		BFIL062 /* VideoWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF062 /* VideoWriterTests.swift */; };
+		BFIL067 /* CloudLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF067 /* CloudLayoutTests.swift */; };
 		BFIL065 /* BallFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF065 /* BallFilterTests.swift */; };
 		BFIL066 /* BallCorrectionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF066 /* BallCorrectionsTests.swift */; };
 		BFIL064 /* HighlightBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF064 /* HighlightBuilderTests.swift */; };
@@ -74,6 +80,11 @@
 		FREF003 /* CameraManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraManager.swift; sourceTree = "<group>"; };
 		FREF004 /* ModelProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelProcessor.swift; sourceTree = "<group>"; };
 		FREF070 /* StumpCalibration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StumpCalibration.swift; sourceTree = "<group>"; };
+		FREF089 /* CloudStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudStore.swift; sourceTree = "<group>"; };
+		FREF090 /* GoogleDriveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleDriveStore.swift; sourceTree = "<group>"; };
+		FREF091 /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
+		FREF092 /* NetsTagSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetsTagSheet.swift; sourceTree = "<group>"; };
+		FREF093 /* CloudSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSettingsView.swift; sourceTree = "<group>"; };
 		FREF088 /* BallFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallFilter.swift; sourceTree = "<group>"; };
 		FREF087 /* MatchSharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchSharing.swift; sourceTree = "<group>"; };
 		FREF086 /* ScoringCorrections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringCorrections.swift; sourceTree = "<group>"; };
@@ -115,6 +126,7 @@
 		FREF060 /* ScoringEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringEngineTests.swift; sourceTree = "<group>"; };
 		FREF061 /* ClubRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubRulesTests.swift; sourceTree = "<group>"; };
 		FREF062 /* VideoWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoWriterTests.swift; sourceTree = "<group>"; };
+		FREF067 /* CloudLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLayoutTests.swift; sourceTree = "<group>"; };
 		FREF065 /* BallFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallFilterTests.swift; sourceTree = "<group>"; };
 		FREF066 /* BallCorrectionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallCorrectionsTests.swift; sourceTree = "<group>"; };
 		FREF064 /* HighlightBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightBuilderTests.swift; sourceTree = "<group>"; };
@@ -166,6 +178,11 @@
 				FREF003 /* CameraManager.swift */,
 				FREF004 /* ModelProcessor.swift */,
 				FREF070 /* StumpCalibration.swift */,
+				FREF089 /* CloudStore.swift */,
+				FREF090 /* GoogleDriveStore.swift */,
+				FREF091 /* CloudSync.swift */,
+				FREF092 /* NetsTagSheet.swift */,
+				FREF093 /* CloudSettingsView.swift */,
 				FREF088 /* BallFilter.swift */,
 				FREF087 /* MatchSharing.swift */,
 				FREF086 /* ScoringCorrections.swift */,
@@ -222,6 +239,7 @@
 				FREF060 /* ScoringEngineTests.swift */,
 				FREF061 /* ClubRulesTests.swift */,
 				FREF062 /* VideoWriterTests.swift */,
+				FREF067 /* CloudLayoutTests.swift */,
 				FREF065 /* BallFilterTests.swift */,
 				FREF066 /* BallCorrectionsTests.swift */,
 				FREF064 /* HighlightBuilderTests.swift */,
@@ -335,6 +353,11 @@
 				BFIL003 /* CameraManager.swift in Sources */,
 				BFIL004 /* ModelProcessor.swift in Sources */,
 				BFIL070 /* StumpCalibration.swift in Sources */,
+				BFIL089 /* CloudStore.swift in Sources */,
+				BFIL090 /* GoogleDriveStore.swift in Sources */,
+				BFIL091 /* CloudSync.swift in Sources */,
+				BFIL092 /* NetsTagSheet.swift in Sources */,
+				BFIL093 /* CloudSettingsView.swift in Sources */,
 				BFIL088 /* BallFilter.swift in Sources */,
 				BFIL087 /* MatchSharing.swift in Sources */,
 				BFIL086 /* ScoringCorrections.swift in Sources */,
@@ -380,6 +403,7 @@
 				BFIL060 /* ScoringEngineTests.swift in Sources */,
 				BFIL061 /* ClubRulesTests.swift in Sources */,
 				BFIL062 /* VideoWriterTests.swift in Sources */,
+				BFIL067 /* CloudLayoutTests.swift in Sources */,
 				BFIL065 /* BallFilterTests.swift in Sources */,
 				BFIL066 /* BallCorrectionsTests.swift in Sources */,
 				BFIL064 /* HighlightBuilderTests.swift in Sources */,

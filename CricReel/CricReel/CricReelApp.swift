@@ -32,6 +32,7 @@ struct CricReelApp: App {
     var body: some Scene {
         WindowGroup {
             AppRootView()
+                .onAppear { CloudSync.shared.attach(container) }
         }
         .modelContainer(container)
     }
