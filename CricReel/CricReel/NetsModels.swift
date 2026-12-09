@@ -82,18 +82,11 @@ final class NetDelivery {
     var clipFilename: String?
     var session: NetSession?
 
-    // Cloud copy (see CloudSync). Records what the cloud holds today, so a change of
-    // batter / bowler after the fact can be turned into a move / rename there.
+    // Cloud copy (see CloudSync): CricReel/Nets/<date>/<batter>_<bowler>_<id>.mp4
     /// The uploaded file; nil until uploaded.
     var cloudFileID: String?
-    /// Folder the file sits in (the batter's Batting folder).
-    var cloudFolderID: String?
-    /// Batter / bowler folder keys and file name the cloud copy was filed under.
-    var cloudBatterKey: String?
-    var cloudBowlerKey: String?
+    /// Name the cloud copy has now; differs from the wanted name after a re-tag → rename.
     var cloudFileName: String?
-    /// Link to the file in the bowler's Bowling folder.
-    var cloudShortcutID: String?
     /// View link to the file.
     var cloudLink: String?
     /// Last sync error for this clip, cleared on success.
@@ -113,17 +106,11 @@ final class NetDelivery {
         self.clipFilename = clipFilename
     }
 
-    /// What the cloud holds for this clip today.
-    var cloudState: CloudClipState {
-        CloudClipState(fileID: cloudFileID, batterKey: cloudBatterKey, bowlerKey: cloudBowlerKey,
-                       fileName: cloudFileName, shortcutID: cloudShortcutID)
-    }
-
     /// Remove the clip from the phone and queue its removal from the cloud. Call before
     /// deleting the delivery.
     @MainActor
     func deleteClipFile() {
         if let f = clipFilename { try? FileManager.default.removeItem(at: ClipStore.url(forClip: f)) }
-        CloudSync.shared.enqueueDeletion(fileID: cloudFileID, shortcutID: cloudShortcutID)
+        CloudSync.shared.enqueueDeletion(cloudFileID)
     }
 }

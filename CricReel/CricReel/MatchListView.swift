@@ -98,7 +98,10 @@ struct MatchListView: View {
             }
         }
         .onDelete { offsets in
-            for i in offsets { context.delete(matches[i]) }
+            for i in offsets {
+                CloudSync.shared.matchDeleted(matches[i])   // its Drive folder goes to the trash
+                context.delete(matches[i])
+            }
         }
     }
 

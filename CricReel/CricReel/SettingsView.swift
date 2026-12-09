@@ -76,7 +76,7 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink { CloudSettingsView() } label: {
-                        Label("Cloud Backup", systemImage: "icloud.and.arrow.up")
+                        Label("Google Drive", systemImage: "externaldrive.badge.icloud")
                     }
                 }
 

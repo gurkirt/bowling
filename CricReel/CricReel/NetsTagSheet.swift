@@ -4,8 +4,7 @@
 //
 //  After-the-fact labelling of nets clips: change who batted and who bowled on one clip,
 //  a selection, or every ball from one point on (the batter changed at the crease and
-//  nobody tapped "Change"). Re-tagged clips are moved / renamed in the cloud on the next
-//  sync.
+//  nobody tapped "Change"). Re-tagged clips are renamed in the cloud on the next sync.
 //
 
 import SwiftUI
@@ -63,7 +62,7 @@ struct NetsTagSheet: View {
                 Section {
                     LabeledContent("Clips", value: rangeText)
                 } footer: {
-                    Text("Clips already in the cloud are moved to the new batter's folder and renamed on the next sync.")
+                    Text("Clips already in Google Drive are renamed to match on the next sync.")
                 }
 
                 Section("Batter") {

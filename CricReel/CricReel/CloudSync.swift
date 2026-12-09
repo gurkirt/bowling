@@ -2,30 +2,44 @@
 //  CloudSync.swift
 //  CricReel
 //
-//  Keeps the cloud copy of nets clips in line with the phone:
-//    - uploads new clips into the batter's folder (with a link in the bowler's folder),
-//    - when a clip is re-tagged after the fact, or a player is renamed, moves / renames
-//      the file and its link,
-//    - when a clip is deleted on the phone, moves the cloud copy to the trash.
+//  Keeps the app's cloud folder in line with the phone (layout in CloudStore.swift):
+//    - uploads new nets clips to CricReel/Nets/<date>/ and match ball clips, match.json
+//      and scorecard.txt to CricReel/Matches/<date> <A> v <B>/,
+//    - renames a clip when its batter / bowler is changed after the fact or a player is
+//      renamed; re-uploads match data when it changes,
+//    - moves the cloud copy of a deleted clip / match to the trash.
 //
 //  Runs on the main actor (it reads and writes SwiftData models through the main
-//  context); the network calls themselves suspend, so the UI stays responsive. Paused
-//  while a capture screen is open so uploads never compete with detection.
+//  context); network calls suspend, so the UI stays responsive. Paused while a capture
+//  screen is open so uploads never compete with detection.
 //
 
 import Foundation
 import SwiftData
+import CryptoKit
 import UIKit
 
 /// Cloud state of one clip, for the review list.
 enum ClipCloudStatus: Equatable {
-    /// Not signed in to cloud storage.
+    /// Not connected to cloud storage.
     case off
-    /// Waiting to upload, or re-tagged and waiting to be moved / renamed.
+    /// Waiting to upload, or re-tagged and waiting to be renamed.
     case pending
     case synced
     case failed(String)
 }
+
+/// A record with a clip that is copied to the cloud (nets and match deliveries).
+protocol CloudClip: PersistentModel {
+    var clipFilename: String? { get }
+    var cloudFileID: String? { get set }
+    var cloudFileName: String? { get set }
+    var cloudLink: String? { get set }
+    var cloudError: String? { get set }
+}
+
+extension NetDelivery: CloudClip {}
+extension Delivery: CloudClip {}
 
 @MainActor
 final class CloudSync: ObservableObject {
@@ -37,11 +51,11 @@ final class CloudSync: ObservableObject {
     @Published private(set) var accountName: String?
     @Published private(set) var isSyncing = false
     @Published private(set) var progress: (done: Int, total: Int)?
-    /// Clips still to upload / move / rename.
+    /// Clips still to upload / rename.
     @Published private(set) var pendingCount = 0
     @Published private(set) var lastError: String?
     @Published private(set) var lastSyncedAt: Date?
-    /// View-only link to the whole "CricReel Nets" folder.
+    /// View-only link to the whole "CricReel" folder.
     @Published private(set) var rootLink: URL?
 
     private var container: ModelContainer?
@@ -56,20 +70,20 @@ final class CloudSync: ObservableObject {
         var title: String
         var link: String?
     }
-    /// Folder key → cloud folder; saves a lookup per clip.
+    /// Folder key → cloud folder; saves a lookup per file.
     private var folders: [String: CachedFolder] {
         didSet { Self.save(folders, key: Self.foldersKey) }
     }
-    /// Cloud IDs of deleted clips / links still to remove.
+    /// Cloud IDs of deleted clips / matches still to remove.
     private var pendingDeletes: [String] {
         didSet { Self.save(pendingDeletes, key: Self.deletesKey) }
     }
-    private static let foldersKey = "cloudFolderCache"
+    private static let foldersKey = "cloudFolders"
     private static let deletesKey = "cloudPendingDeletes"
     private static let rootLinkKey = "cloudRootLink"
 
     private init() {
-        store = GoogleDriveStore(clientID: { SettingsStore.shared.cloudClientID })
+        store = GoogleDriveStore(clientID: { SettingsStore.shared.effectiveCloudClientID })
         folders = Self.load(key: Self.foldersKey) ?? [:]
         pendingDeletes = Self.load(key: Self.deletesKey) ?? []
         rootLink = UserDefaults.standard.string(forKey: Self.rootLinkKey).flatMap(URL.init(string:))
@@ -78,6 +92,7 @@ final class CloudSync: ObservableObject {
 
     /// Call once at launch with the app's model container.
     func attach(_ container: ModelContainer) {
+        guard self.container == nil else { return }
         self.container = container
         refreshPendingCount()
         requestSync()
@@ -122,7 +137,7 @@ final class CloudSync: ObservableObject {
         requestSync()
     }
 
-    /// Sync soon. Without `force`, only when automatic sync is on.
+    /// Sync soon. Without `force`, only when automatic upload is on.
     func requestSync(force: Bool = false) {
         guard store.isSignedIn, force || SettingsStore.shared.cloudAutoSync else {
             refreshPendingCount()
@@ -136,12 +151,25 @@ final class CloudSync: ObservableObject {
         }
     }
 
-    /// Queue the cloud copy of a deleted clip for removal.
-    func enqueueDeletion(fileID: String?, shortcutID: String?) {
-        let ids = [shortcutID, fileID].compactMap { $0 }
-        guard !ids.isEmpty else { return }
-        pendingDeletes.append(contentsOf: ids)
+    /// Queue a cloud file (or folder) for removal.
+    func enqueueDeletion(_ id: String?) {
+        guard let id else { return }
+        pendingDeletes.append(id)
         requestSync()
+    }
+
+    /// A match was deleted on the phone: trash its folder (or, if the folder isn't known
+    /// here, the files the match uploaded).
+    func matchDeleted(_ match: Match) {
+        if let folder = folders[matchFolderKey(match)] {
+            enqueueDeletion(folder.id)
+            folders[matchFolderKey(match)] = nil
+        } else {
+            for id in [match.cloudDataFileID, match.cloudScorecardFileID].compactMap({ $0 })
+                + (match.cloudClipFileIDs ?? []) {
+                enqueueDeletion(id)
+            }
+        }
     }
 
     // MARK: - Status
@@ -149,20 +177,13 @@ final class CloudSync: ObservableObject {
     func status(of d: NetDelivery, lookup: PlayerLookup) -> ClipCloudStatus {
         guard isSignedIn else { return .off }
         if let e = d.cloudError { return .failed(e) }
-        return CloudPlan.make(state: d.cloudState, target: target(for: d, name: lookup.fullName)).isEmpty
-            ? .synced : .pending
-    }
-
-    /// View link of a player's folder, once it exists in the cloud.
-    func folderLink(forPlayer id: UUID?) -> URL? {
-        folders[CloudLayout.playerKey(id)]?.link.flatMap(URL.init(string:))
+        guard d.cloudFileID != nil else { return .pending }
+        return d.cloudFileName == netClipName(d, name: lookup.fullName) ? .synced : .pending
     }
 
     func refreshPendingCount() {
         guard isSignedIn, let context = container?.mainContext else { pendingCount = 0; return }
-        let names = playerNames(context)
-        pendingCount = ((try? context.fetch(FetchDescriptor<NetDelivery>())) ?? [])
-            .filter { needsWork($0, names: names) }.count
+        pendingCount = clipJobs(context).count
     }
 
     // MARK: - Sync
@@ -179,8 +200,7 @@ final class CloudSync: ObservableObject {
     }
 
     private func syncOnce() async {
-        guard let context = container?.mainContext, store.isSignedIn else { return }
-        guard !isCapturing else { return }
+        guard let context = container?.mainContext, store.isSignedIn, !isCapturing else { return }
         store.allowsCellular = !SettingsStore.shared.cloudWiFiOnly
         isSyncing = true
         lastError = nil
@@ -188,20 +208,17 @@ final class CloudSync: ObservableObject {
 
         do {
             try await processDeletes()
-            _ = try await rootFolder()
+            try await withFolderRetry { _ = try await self.folderID(for: [CloudLayout.root]) }
+            try await syncMatchData(context)
 
-            let names = playerNames(context)
-            let deliveries = (try? context.fetch(FetchDescriptor<NetDelivery>(
-                sortBy: [SortDescriptor(\.timestamp)]))) ?? []
-            let work = deliveries.filter { needsWork($0, names: names) }
-            progress = (0, work.count)
-
-            for (i, d) in work.enumerated() {
+            let jobs = clipJobs(context)
+            progress = (0, jobs.count)
+            for (i, job) in jobs.enumerated() {
                 if Task.isCancelled || isCapturing { break }
-                guard isAlive(d) else { continue }
+                guard isAlive(job.clip) else { continue }
                 do {
-                    try await syncWithRetry(d, names: names)
-                    if isAlive(d) { d.cloudError = nil }
+                    try await withFolderRetry { try await self.sync(job) }
+                    if isAlive(job.clip) { job.clip.cloudError = nil }
                 } catch let e as CloudError where e == .waitingForWiFi || e == .notSignedIn {
                     throw e
                 } catch is CancellationError {
@@ -209,11 +226,12 @@ final class CloudSync: ObservableObject {
                 } catch let e as URLError where e.code == .cancelled {
                     break
                 } catch {
-                    if isAlive(d) { d.cloudError = error.localizedDescription }
+                    if isAlive(job.clip) { job.clip.cloudError = error.localizedDescription }
                 }
-                progress = (i + 1, work.count)
+                progress = (i + 1, jobs.count)
                 try? context.save()
             }
+            removeOrphanMatchClips(context)
             lastSyncedAt = .now
         } catch {
             if !Task.isCancelled { lastError = error.localizedDescription }
@@ -233,145 +251,197 @@ final class CloudSync: ObservableObject {
         }
     }
 
-    /// A move / rename / link can fail because a folder was deleted in the cloud: forget
-    /// the cached folders (the root too: it is found again or re-created) and try once
-    /// more. Still missing means the file itself went, so upload it again.
-    private func syncWithRetry(_ d: NetDelivery, names: [UUID: String]) async throws {
+    /// A folder deleted in the cloud makes requests fail with "not found": forget the
+    /// cached folders (they are found again or re-created) and try once more.
+    private func withFolderRetry(_ work: () async throws -> Void) async throws {
         do {
-            try await sync(d, names: names)
+            try await work()
         } catch CloudError.notFound {
             folders = [:]
-            do {
-                try await sync(d, names: names)
-            } catch CloudError.notFound {
-                guard isAlive(d) else { return }
-                enqueueDeletion(fileID: d.cloudFileID, shortcutID: d.cloudShortcutID)
-                d.cloudFileID = nil
-                d.cloudFolderID = nil
-                d.cloudShortcutID = nil
-                d.cloudLink = nil
-                try await sync(d, names: names)
-            }
+            try await work()
         }
     }
 
-    /// Apply the plan for one clip.
-    private func sync(_ d: NetDelivery, names: [UUID: String]) async throws {
-        let t = target(for: d, name: { names[$0] })
-        let plan = CloudPlan.make(state: d.cloudState, target: t)
-        guard !plan.isEmpty else { return }
-        let properties = appProperties(d)
-        let root = try await rootFolder()
+    // MARK: Clips
 
-        let batting = try await playerFolder(key: t.batterKey, title: t.batterTitle, batting: true, root: root)
-        guard isAlive(d) else { return }
+    private struct ClipJob {
+        let clip: any CloudClip
+        let path: [CloudFolder]
+        let name: String
+        /// Match the clip belongs to, to remember what was uploaded for it.
+        let match: Match?
+    }
 
-        if plan.upload {
-            guard let f = d.clipFilename, ClipStore.clipExists(f) else {
-                throw CloudError.missingLocalFile
+    /// Clips that need an upload or a rename, oldest first.
+    private func clipJobs(_ context: ModelContext) -> [ClipJob] {
+        let names = playerNames(context)
+        var jobs: [ClipJob] = []
+
+        let nets = (try? context.fetch(FetchDescriptor<NetDelivery>(sortBy: [SortDescriptor(\.timestamp)]))) ?? []
+        for d in nets {
+            jobs.append(ClipJob(clip: d, path: CloudLayout.netsPath(date: d.session?.date ?? d.timestamp),
+                                name: netClipName(d, name: { names[$0] }), match: nil))
+        }
+
+        let matches = (try? context.fetch(FetchDescriptor<Match>(sortBy: [SortDescriptor(\.date)]))) ?? []
+        for m in matches {
+            let path = matchPath(m)
+            for innings in m.innings.sorted(by: { $0.order < $1.order }) {
+                for d in innings.orderedDeliveries where d.clipFilename != nil {
+                    jobs.append(ClipJob(clip: d, path: path, name: matchClipName(d, innings: innings, names: names),
+                                        match: m))
+                }
             }
-            let item = try await store.uploadFile(at: ClipStore.url(forClip: f), name: t.fileName,
-                                                  parentID: batting.id, properties: properties)
-            // Deleted on the phone while uploading: don't leave an orphan behind.
-            guard isAlive(d) else { try? await store.deleteItem(id: item.id); return }
-            d.cloudFileID = item.id
-            d.cloudLink = item.webLink?.absoluteString
-        } else if plan.moveFile || plan.renameFile, let fileID = d.cloudFileID {
-            try await store.updateItem(id: fileID,
-                                       newName: plan.renameFile ? t.fileName : nil,
-                                       moveFrom: plan.moveFile ? d.cloudFolderID : nil,
-                                       to: plan.moveFile ? batting.id : nil,
-                                       properties: properties)
-            guard isAlive(d) else { return }
         }
-        d.cloudFolderID = batting.id
-        d.cloudBatterKey = t.batterKey
-        d.cloudFileName = t.fileName
+        return jobs.filter { job in
+            if job.clip.cloudFileID == nil { return ClipStore.clipExists(job.clip.clipFilename) }
+            return job.clip.cloudFileName != job.name
+        }
+    }
 
-        if let old = plan.removeShortcutID {
-            try await store.deleteItem(id: old)
-            guard isAlive(d) else { return }
-            d.cloudShortcutID = nil
+    private func sync(_ job: ClipJob) async throws {
+        let clip = job.clip
+        if let fileID = clip.cloudFileID {
+            do {
+                try await store.rename(id: fileID, to: job.name)
+                if isAlive(clip) { clip.cloudFileName = job.name }
+                return
+            } catch CloudError.notFound {
+                // Deleted in the cloud: upload it again below.
+                guard isAlive(clip) else { return }
+                clip.cloudFileID = nil
+                clip.cloudFileName = nil
+                clip.cloudLink = nil
+            }
         }
-        if plan.addShortcut, let fileID = d.cloudFileID, let key = t.bowlerKey, let title = t.bowlerTitle {
-            let bowling = try await playerFolder(key: key, title: title, batting: false, root: root)
-            let link = try await store.createLink(name: t.fileName, targetID: fileID, parentID: bowling.id)
-            guard isAlive(d) else { try? await store.deleteItem(id: link.id); return }
-            d.cloudShortcutID = link.id
-        } else if plan.renameShortcut, let link = d.cloudShortcutID {
-            try await store.updateItem(id: link, newName: t.fileName, moveFrom: nil, to: nil, properties: nil)
-            guard isAlive(d) else { return }
+        guard let f = clip.clipFilename, ClipStore.clipExists(f) else { throw CloudError.missingLocalFile }
+        let parent = try await folderID(for: job.path)
+        let item = try await store.uploadFile(at: ClipStore.url(forClip: f), name: job.name,
+                                              mimeType: "video/mp4", parentID: parent)
+        // Deleted on the phone while uploading: don't leave an orphan behind.
+        guard isAlive(clip) else { try? await store.deleteItem(id: item.id); return }
+        clip.cloudFileID = item.id
+        clip.cloudFileName = job.name
+        clip.cloudLink = item.webLink?.absoluteString
+        if let m = job.match {
+            m.cloudClipFileIDs = (m.cloudClipFileIDs ?? []) + [item.id]
         }
-        d.cloudBowlerKey = t.bowlerKey
+    }
+
+    /// Clips uploaded for a ball that has since been undone or replaced.
+    private func removeOrphanMatchClips(_ context: ModelContext) {
+        let matches = (try? context.fetch(FetchDescriptor<Match>())) ?? []
+        for m in matches {
+            guard let uploaded = m.cloudClipFileIDs, !uploaded.isEmpty else { continue }
+            let live = Set(m.innings.flatMap(\.deliveries).compactMap(\.cloudFileID))
+            let gone = uploaded.filter { !live.contains($0) }
+            guard !gone.isEmpty else { continue }
+            gone.forEach { enqueueDeletion($0) }
+            m.cloudClipFileIDs = uploaded.filter { live.contains($0) }
+        }
+    }
+
+    // MARK: Match data
+
+    /// match.json and scorecard.txt for every started match, uploaded when they change.
+    private func syncMatchData(_ context: ModelContext) async throws {
+        let players = (try? context.fetch(FetchDescriptor<Player>())) ?? []
+        let lookup = PlayerLookup(players)
+        let names = playerNames(context)
+        let matches = (try? context.fetch(FetchDescriptor<Match>())) ?? []
+        for m in matches where m.status != .setup && !m.innings.isEmpty {
+            if Task.isCancelled || isCapturing { return }
+            let json = MatchDataExport.json(for: m, names: names, clipName: { d, innings in
+                d.clipFilename == nil ? nil : self.matchClipName(d, innings: innings, names: names)
+            })
+            let text = Data(ScorecardShare.text(for: m, lookup: lookup).utf8)
+            try await withFolderRetry {
+                try await self.put(json, name: CloudLayout.matchDataName, mime: "application/json", in: m,
+                                   fileID: \.cloudDataFileID, hash: \.cloudDataHash)
+                try await self.put(text, name: CloudLayout.scorecardName, mime: "text/plain", in: m,
+                                   fileID: \.cloudScorecardFileID, hash: \.cloudScorecardHash)
+            }
+            try? context.save()
+        }
+    }
+
+    private func put(_ data: Data, name: String, mime: String, in m: Match,
+                     fileID: ReferenceWritableKeyPath<Match, String?>,
+                     hash: ReferenceWritableKeyPath<Match, String?>) async throws {
+        let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        guard m[keyPath: hash] != digest else { return }
+        if let id = m[keyPath: fileID] {
+            do {
+                try await store.updateData(id: id, data: data, mimeType: mime)
+                if isAlive(m) { m[keyPath: hash] = digest }
+                return
+            } catch CloudError.notFound {
+                // Deleted in the cloud: upload a new one.
+            }
+        }
+        let parent = try await folderID(for: matchPath(m))
+        let item = try await store.uploadData(data, name: name, mimeType: mime, parentID: parent)
+        guard isAlive(m) else { try? await store.deleteItem(id: item.id); return }
+        m[keyPath: fileID] = item.id
+        m[keyPath: hash] = digest
     }
 
     // MARK: - Folders
 
-    private func rootFolder() async throws -> CloudItem {
-        if let cached = folders[CloudLayout.rootKey] {
-            return CloudItem(id: cached.id, name: cached.title, webLink: cached.link.flatMap(URL.init(string:)))
-        }
-        let root = try await store.findOrCreateFolder(key: CloudLayout.rootKey, title: CloudLayout.rootTitle,
-                                                      parentID: nil)
-        // Everything inside inherits this: anyone with a link can view, only the owner edits.
-        let link = try await store.shareViewOnlyWithAnyone(id: root.id) ?? root.webLink
-        folders[CloudLayout.rootKey] = CachedFolder(id: root.id, title: root.name, link: link?.absoluteString)
-        rootLink = link
-        UserDefaults.standard.set(link?.absoluteString, forKey: Self.rootLinkKey)
-        return CloudItem(id: root.id, name: root.name, webLink: link)
-    }
-
-    /// `<Player>/Batting` or `<Player>/Bowling`, renaming the player folder if the player
-    /// was renamed.
-    private func playerFolder(key: String, title: String, batting: Bool, root: CloudItem) async throws -> CloudItem {
-        let player = try await folder(key: key, title: title, parentID: root.id)
-        return try await folder(key: batting ? CloudLayout.battingKey(key) : CloudLayout.bowlingKey(key),
-                                title: batting ? CloudLayout.battingTitle : CloudLayout.bowlingTitle,
-                                parentID: player.id)
-    }
-
-    private func folder(key: String, title: String, parentID: String) async throws -> CloudItem {
-        if let cached = folders[key] {
-            if cached.title != title {
-                try await store.updateItem(id: cached.id, newName: title, moveFrom: nil, to: nil, properties: nil)
-                folders[key]?.title = title
+    /// ID of the last folder on the path, creating any that are missing. The root is shared
+    /// view-only with anyone who has the link when it is first found or created.
+    private func folderID(for path: [CloudFolder]) async throws -> String {
+        var parent: String?
+        for folder in path {
+            if let cached = folders[folder.key] {
+                if cached.title != folder.title {
+                    try await store.rename(id: cached.id, to: folder.title)
+                    folders[folder.key]?.title = folder.title
+                }
+                parent = cached.id
+                continue
             }
-            return CloudItem(id: cached.id, name: title, webLink: cached.link.flatMap(URL.init(string:)))
+            let item = try await store.findOrCreateFolder(key: folder.key, title: folder.title, parentID: parent)
+            var link = item.webLink
+            if folder == CloudLayout.root {
+                link = try await store.shareViewOnlyWithAnyone(id: item.id) ?? link
+                rootLink = link
+                UserDefaults.standard.set(link?.absoluteString, forKey: Self.rootLinkKey)
+            }
+            folders[folder.key] = CachedFolder(id: item.id, title: folder.title, link: link?.absoluteString)
+            parent = item.id
         }
-        let item = try await store.findOrCreateFolder(key: key, title: title, parentID: parentID)
-        folders[key] = CachedFolder(id: item.id, title: title, link: item.webLink?.absoluteString)
-        return item
+        guard let parent else { throw CloudError.invalidResponse }
+        return parent
     }
+
+    // MARK: - Names
+
+    private func netClipName(_ d: NetDelivery, name: (UUID) -> String?) -> String {
+        CloudLayout.netClipName(batter: d.batterID.flatMap(name), bowler: d.bowlerID.flatMap(name), id: d.id)
+    }
+
+    private func matchClipName(_ d: Delivery, innings: Innings, names: [UUID: String]) -> String {
+        CloudLayout.matchClipName(innings: innings.order, over: d.overNumber, ball: d.ballInOver,
+                                  batter: names[d.strikerID], bowler: names[d.bowlerID], id: d.id)
+    }
+
+    private func matchPath(_ m: Match) -> [CloudFolder] {
+        CloudLayout.matchPath(id: m.id, date: m.date, teamA: m.teamAName, teamB: m.teamBName)
+    }
+
+    private func matchFolderKey(_ m: Match) -> String { matchPath(m).last?.key ?? "" }
 
     // MARK: - Helpers
-
-    private func target(for d: NetDelivery, name: (UUID) -> String?) -> CloudClipTarget {
-        CloudLayout.target(date: d.timestamp, sequence: d.sequence,
-                           batterID: d.batterID, bowlerID: d.bowlerID, name: name)
-    }
-
-    private func needsWork(_ d: NetDelivery, names: [UUID: String]) -> Bool {
-        // Nothing to upload if the clip never made it to disk.
-        guard d.cloudFileID != nil || ClipStore.clipExists(d.clipFilename) else { return false }
-        return !CloudPlan.make(state: d.cloudState, target: target(for: d, name: { names[$0] })).isEmpty
-    }
 
     private func playerNames(_ context: ModelContext) -> [UUID: String] {
         let players = (try? context.fetch(FetchDescriptor<Player>())) ?? []
         return Dictionary(players.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
     }
 
-    /// Tags stored on the cloud file, so the cloud copy can be matched back to the app.
-    private func appProperties(_ d: NetDelivery) -> [String: String] {
-        ["cricreelDelivery": d.id.uuidString,
-         "cricreelSession": d.session?.id.uuidString ?? "",
-         "cricreelBatter": d.batterID?.uuidString ?? "",
-         "cricreelBowler": d.bowlerID?.uuidString ?? ""]
-    }
-
-    /// False once the delivery was deleted (possibly while a request was in flight).
-    private func isAlive(_ d: NetDelivery) -> Bool {
-        !d.isDeleted && d.modelContext != nil
+    /// False once the record was deleted (possibly while a request was in flight).
+    private func isAlive(_ model: any PersistentModel) -> Bool {
+        !model.isDeleted && model.modelContext != nil
     }
 
     private func beginBackgroundTime() {
@@ -396,5 +466,87 @@ final class CloudSync: ObservableObject {
 
     private static func save<T: Encodable>(_ value: T, key: String) {
         UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+}
+
+// MARK: - match.json
+
+/// Machine-readable copy of a match: setup, lineups and every ball with its clip's name in
+/// the match folder. Keys sorted so unchanged matches hash the same and aren't re-uploaded.
+enum MatchDataExport {
+    struct Ball: Codable {
+        var over: String
+        var striker: String
+        var nonStriker: String
+        var bowler: String
+        var runsOffBat: Int
+        var extra: String?
+        var extraRuns: Int
+        var wicket: String?
+        var dismissed: String?
+        var commentary: String
+        var clip: String?
+    }
+    struct InningsData: Codable {
+        var order: Int
+        var battingTeam: String
+        var runs: Int
+        var wickets: Int
+        var balls: [Ball]
+    }
+    struct MatchData: Codable {
+        var app = "CricReel"
+        var format = 1
+        var id: String
+        var date: Date
+        var venue: String
+        var status: String
+        var teamA: String
+        var teamB: String
+        var teamAPlayers: [String]
+        var teamBPlayers: [String]
+        var oversPerInnings: Int
+        var ballsPerOver: Int
+        var toss: String
+        var result: String?
+        var innings: [InningsData]
+    }
+
+    @MainActor
+    static func json(for m: Match, names: [UUID: String],
+                     clipName: (Delivery, Innings) -> String?) -> Data {
+        func name(_ id: UUID?) -> String { id.flatMap { names[$0] } ?? CloudLayout.none }
+        let innings = m.innings.sorted { $0.order < $1.order }.map { inn -> InningsData in
+            let state = MatchScoring.state(for: inn, in: m)
+            return InningsData(
+                order: inn.order,
+                battingTeam: m.teamName(isTeamA: inn.battingTeamIsA),
+                runs: state.totalRuns,
+                wickets: state.wickets,
+                balls: inn.orderedDeliveries.map { d in
+                    Ball(over: "\(d.overNumber).\(d.ballInOver)",
+                         striker: name(d.strikerID), nonStriker: name(d.nonStrikerID), bowler: name(d.bowlerID),
+                         runsOffBat: d.runsOffBat,
+                         extra: d.extraType == .none ? nil : d.extraType.rawValue,
+                         extraRuns: d.extraRuns,
+                         wicket: d.isWicket ? d.dismissalType?.rawValue ?? "out" : nil,
+                         dismissed: d.isWicket ? name(d.dismissedPlayerID) : nil,
+                         commentary: d.commentary,
+                         clip: clipName(d, inn))
+                })
+        }
+        let tossWinner = m.teamName(isTeamA: m.tossWinnerIsA)
+        let data = MatchData(
+            id: m.id.uuidString, date: m.date, venue: m.venue, status: m.status.rawValue,
+            teamA: m.teamAName, teamB: m.teamBName,
+            teamAPlayers: m.teamALineupIDs.map { name($0) }, teamBPlayers: m.teamBLineupIDs.map { name($0) },
+            oversPerInnings: m.oversPerInnings, ballsPerOver: m.ballsPerOver,
+            toss: "\(tossWinner) won the toss and chose to \(m.tossDecision.rawValue)",
+            result: MatchScoring.result(for: m),
+            innings: innings)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return (try? encoder.encode(data)) ?? Data()
     }
 }

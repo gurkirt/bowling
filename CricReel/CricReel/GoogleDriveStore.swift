@@ -5,15 +5,13 @@
 //  `CloudStore` on Google Drive, without the Google SDK: OAuth 2.0 with PKCE in the system
 //  sign-in sheet (`ASWebAuthenticationSession`) and the Drive v3 REST API.
 //
-//  Scope is `drive.file`: the app sees only files and folders it created itself, never the
-//  rest of the user's Drive. The refresh token lives in the Keychain.
+//  Scope is `drive.file`: the app sees only the folders and files it created itself (the
+//  "CricReel" folder), never the rest of the user's Drive. The refresh token lives in the
+//  Keychain.
 //
-//  One-time setup (Google Cloud Console → APIs & Services):
-//    1. Enable the Google Drive API.
-//    2. OAuth consent screen: External, add your Google account as a test user.
-//    3. Credentials → Create OAuth client ID → iOS, bundle ID com.cricreel.app.
-//    4. Paste the client ID ("1234-abc.apps.googleusercontent.com") into
-//       Settings → Cloud Backup. No URL scheme setup in Xcode is needed.
+//  People using the app just tap "Connect Google Drive". The app's OAuth client ID is built
+//  in once by the developer (Info.plist key `CricReelGoogleClientID`; steps in
+//  CricReel/README.md → Google Drive).
 //
 
 import Foundation
@@ -33,7 +31,6 @@ final class GoogleDriveStore: NSObject, CloudStore {
     private static let api = URL(string: "https://www.googleapis.com/drive/v3")!
     private static let uploadAPI = URL(string: "https://www.googleapis.com/upload/drive/v3/files")!
     private static let folderMime = "application/vnd.google-apps.folder"
-    private static let shortcutMime = "application/vnd.google-apps.shortcut"
     private static let keyProperty = "cricreelKey"
 
     private let keychain = Keychain(service: "com.cricreel.cloud.google")
@@ -200,7 +197,7 @@ final class GoogleDriveStore: NSObject, CloudStore {
         ]))
         if let existing = list.files.first {
             if existing.name != title {
-                try await updateItem(id: existing.id, newName: title, moveFrom: nil, to: nil, properties: nil)
+                try await rename(id: existing.id, to: title)
             }
             return CloudItem(id: existing.id, name: title, webLink: existing.item.webLink)
         }
@@ -212,31 +209,12 @@ final class GoogleDriveStore: NSObject, CloudStore {
         return created.item
     }
 
-    func uploadFile(at url: URL, name: String, parentID: String,
-                    properties: [String: String]) async throws -> CloudItem {
+    func uploadFile(at url: URL, name: String, mimeType: String, parentID: String) async throws -> CloudItem {
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue ?? 0
-        // 1. Start a resumable upload session with the metadata.
-        var start = URLRequest(url: Self.uploadAPI.appending(queryItems: [
-            .init(name: "uploadType", value: "resumable"),
-            .init(name: "fields", value: Self.fileFields),
-        ]))
-        start.httpMethod = "POST"
-        start.setValue("application/json; charset=UTF-8", forHTTPHeaderField: "Content-Type")
-        start.setValue("video/mp4", forHTTPHeaderField: "X-Upload-Content-Type")
-        start.setValue("\(size)", forHTTPHeaderField: "X-Upload-Content-Length")
-        start.httpBody = try JSONSerialization.data(withJSONObject: [
-            "name": name, "parents": [parentID], "appProperties": properties,
-        ] as [String: Any])
-        let (startData, startResponse) = try await send(start)
-        guard let http = startResponse as? HTTPURLResponse,
-              let location = http.value(forHTTPHeaderField: "Location").flatMap(URL.init(string:))
-        else { throw CloudError.http((startResponse as? HTTPURLResponse)?.statusCode ?? 0,
-                                     String(decoding: startData, as: UTF8.self)) }
-
-        // 2. Send the bytes.
+        let location = try await startUpload(name: name, mimeType: mimeType, size: size, parentID: parentID)
         var put = URLRequest(url: location)
         put.httpMethod = "PUT"
-        put.setValue("video/mp4", forHTTPHeaderField: "Content-Type")
+        put.setValue(mimeType, forHTTPHeaderField: "Content-Type")
         put.allowsCellularAccess = allowsCellular
         put.timeoutInterval = 300
         do {
@@ -249,26 +227,48 @@ final class GoogleDriveStore: NSObject, CloudStore {
         }
     }
 
-    func updateItem(id: String, newName: String?, moveFrom oldParentID: String?, to newParentID: String?,
-                    properties: [String: String]?) async throws {
-        var query: [URLQueryItem] = [.init(name: "fields", value: "id")]
-        if let newParentID, let oldParentID, newParentID != oldParentID {
-            query.append(.init(name: "addParents", value: newParentID))
-            query.append(.init(name: "removeParents", value: oldParentID))
-        }
-        var body: [String: Any] = [:]
-        if let newName { body["name"] = newName }
-        if let properties { body["appProperties"] = properties }
-        try await call("PATCH", Self.api.appending(path: "files/\(id)").appending(queryItems: query), body: body)
+    func uploadData(_ data: Data, name: String, mimeType: String, parentID: String) async throws -> CloudItem {
+        let location = try await startUpload(name: name, mimeType: mimeType, size: data.count, parentID: parentID)
+        var put = URLRequest(url: location)
+        put.httpMethod = "PUT"
+        put.setValue(mimeType, forHTTPHeaderField: "Content-Type")
+        let (body, response) = try await URLSession.shared.upload(for: put, from: data)
+        try Self.check(response, body)
+        return try JSONDecoder().decode(File.self, from: body).item
     }
 
-    func createLink(name: String, targetID: String, parentID: String) async throws -> CloudItem {
-        let created: File = try await json("POST", Self.api.appending(path: "files")
-            .appending(queryItems: [.init(name: "fields", value: Self.fileFields)]), body: [
-                "name": name, "mimeType": Self.shortcutMime,
-                "shortcutDetails": ["targetId": targetID], "parents": [parentID],
-            ])
-        return created.item
+    func updateData(id: String, data: Data, mimeType: String) async throws {
+        var req = URLRequest(url: Self.uploadAPI.appending(path: id).appending(queryItems: [
+            .init(name: "uploadType", value: "media"), .init(name: "fields", value: "id"),
+        ]))
+        req.httpMethod = "PATCH"
+        req.setValue(mimeType, forHTTPHeaderField: "Content-Type")
+        req.httpBody = data
+        let (body, response) = try await send(req)
+        try Self.check(response, body)
+    }
+
+    func rename(id: String, to name: String) async throws {
+        try await call("PATCH", Self.api.appending(path: "files/\(id)")
+            .appending(queryItems: [.init(name: "fields", value: "id")]), body: ["name": name])
+    }
+
+    /// Opens a resumable upload session with the file's metadata; returns where to PUT the bytes.
+    private func startUpload(name: String, mimeType: String, size: Int, parentID: String) async throws -> URL {
+        var start = URLRequest(url: Self.uploadAPI.appending(queryItems: [
+            .init(name: "uploadType", value: "resumable"),
+            .init(name: "fields", value: Self.fileFields),
+        ]))
+        start.httpMethod = "POST"
+        start.setValue("application/json; charset=UTF-8", forHTTPHeaderField: "Content-Type")
+        start.setValue(mimeType, forHTTPHeaderField: "X-Upload-Content-Type")
+        start.setValue("\(size)", forHTTPHeaderField: "X-Upload-Content-Length")
+        start.httpBody = try JSONSerialization.data(withJSONObject: ["name": name, "parents": [parentID]] as [String: Any])
+        let (data, response) = try await send(start)
+        try Self.check(response, data)
+        guard let location = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Location")
+            .flatMap(URL.init(string:)) else { throw CloudError.invalidResponse }
+        return location
     }
 
     func deleteItem(id: String) async throws {

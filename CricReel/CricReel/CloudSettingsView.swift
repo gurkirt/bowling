@@ -2,8 +2,8 @@
 //  CloudSettingsView.swift
 //  CricReel
 //
-//  Settings → Cloud Backup: connect Google Drive, choose when to upload, share the
-//  view-only link, and see sync progress.
+//  Settings → Google Drive: connect with one tap, choose when to upload, share the
+//  view-only link, see sync progress.
 //
 
 import SwiftUI
@@ -18,8 +18,7 @@ struct CloudSettingsView: View {
         Form {
             Section {
                 if cloud.isSignedIn {
-                    LabeledContent("Account", value: cloud.accountName ?? "Signed in")
-                    Button("Sign Out", role: .destructive) { cloud.signOut() }
+                    LabeledContent("Connected", value: cloud.accountName ?? "Google account")
                 } else {
                     Button {
                         signingIn = true
@@ -29,16 +28,18 @@ struct CloudSettingsView: View {
                         }
                     } label: {
                         HStack {
-                            Label("Sign in to \(cloud.store.providerName)", systemImage: "person.crop.circle.badge.plus")
+                            Label("Connect Google Drive", systemImage: "externaldrive.badge.icloud")
+                                .font(.headline)
                             if signingIn { Spacer(); ProgressView() }
                         }
                     }
                     .disabled(!cloud.store.isConfigured || signingIn)
+                    if let error = cloud.lastError {
+                        Text(error).font(.footnote).foregroundStyle(.orange)
+                    }
                 }
-            } header: {
-                Text(cloud.store.providerName)
             } footer: {
-                Text("Nets clips go to a \u{201C}\(CloudLayout.rootTitle)\u{201D} folder in your Drive: each clip in the batter's Batting folder, with a link in the bowler's Bowling folder. Your account owns them (read & write); the app can only see files it created.")
+                Text("Clips and match data are saved in one \u{201C}CricReel\u{201D} folder in your Drive:\nMatches → one folder per match (scorecard, match data, every ball)\nNets → one folder per day (Batter_Bowler_id.mp4)\nThe app can't see anything else in your Drive.")
             }
 
             if cloud.isSignedIn {
@@ -49,9 +50,9 @@ struct CloudSettingsView: View {
                     Button("Sync Now") { cloud.requestSync(force: true) }
                         .disabled(cloud.isSyncing)
                 } header: {
-                    Text("Sync")
+                    Text("Upload")
                 } footer: {
-                    Text("Uploads wait while a capture screen is open. Changing a clip's batter or bowler, or renaming a player, moves and renames the clip in the cloud.")
+                    Text("Uploads wait until you leave the camera screen. Changing a clip's batter or bowler renames it in Drive.")
                 }
 
                 Section {
@@ -61,30 +62,38 @@ struct CloudSettingsView: View {
                             UIPasteboard.general.url = link
                             copied = true
                         } label: { Label(copied ? "Copied" : "Copy View Link", systemImage: "link") }
-                        Link(destination: link) { Label("Open in Browser", systemImage: "safari") }
+                        Link(destination: link) { Label("Open in Drive", systemImage: "safari") }
                     } else {
-                        Text("The link appears after the first sync.").foregroundStyle(.secondary)
+                        Text("The link appears after the first upload.").foregroundStyle(.secondary)
                     }
                 } header: {
                     Text("Sharing")
                 } footer: {
-                    Text("Anyone with this link can view every nets clip but cannot change or delete them. Only your account can edit.")
+                    Text("Anyone with the link can watch the videos but can't change or delete them. Only you can.")
+                }
+
+                Section {
+                    Button("Disconnect Google Drive", role: .destructive) { cloud.signOut() }
+                } footer: {
+                    Text("Files already in Drive stay there.")
                 }
             }
 
-            Section {
-                TextField("1234-abc.apps.googleusercontent.com", text: $settings.cloudClientID)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(.footnote.monospaced())
-                    .disabled(cloud.isSignedIn)
-            } header: {
-                Text("OAuth client ID")
-            } footer: {
-                Text("One-time setup in Google Cloud Console: enable the Google Drive API, set up the OAuth consent screen (add yourself as a test user), then create an OAuth client ID of type iOS for bundle ID com.cricreel.app and paste it here.")
+            // Only in a build without a built-in client ID (developer setup).
+            if SettingsStore.builtInCloudClientID.isEmpty && !cloud.isSignedIn {
+                Section {
+                    TextField("1234-abc.apps.googleusercontent.com", text: $settings.cloudClientID)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.footnote.monospaced())
+                } header: {
+                    Text("Developer: OAuth client ID")
+                } footer: {
+                    Text("This build has no Google client ID. Add it to Info.plist (CricReelGoogleClientID) so nobody has to type it; see the README.")
+                }
             }
         }
-        .navigationTitle("Cloud Backup")
+        .navigationTitle("Google Drive")
         .onAppear { cloud.refreshPendingCount() }
     }
 
@@ -92,16 +101,14 @@ struct CloudSettingsView: View {
     private var statusRow: some View {
         if cloud.isSyncing, let p = cloud.progress {
             HStack {
-                Text("Syncing \(p.done) of \(p.total)…")
+                Text("Uploading \(p.done) of \(p.total)…")
                 Spacer()
                 ProgressView(value: Double(p.done), total: Double(max(p.total, 1))).frame(width: 100)
             }
         } else if let error = cloud.lastError {
             Label(error, systemImage: "exclamationmark.icloud").foregroundStyle(.orange)
         } else if cloud.pendingCount > 0 {
-            LabeledContent("Waiting to sync", value: "\(cloud.pendingCount) clips")
-        } else if let at = cloud.lastSyncedAt {
-            LabeledContent("Up to date") { Text(at, style: .relative) + Text(" ago") }
+            LabeledContent("Waiting to upload", value: "\(cloud.pendingCount) clips")
         } else {
             LabeledContent("Status", value: "Up to date")
         }

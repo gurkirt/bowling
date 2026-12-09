@@ -53,10 +53,11 @@ final class SettingsStore: ObservableObject {
     /// Dev mode: log battery/thermal/CPU during Score Live and Nets (Settings → Developer).
     @Published var recordTelemetry: Bool { didSet { persist() } }
 
-    // Cloud backup of nets clips (Settings → Cloud Backup).
-    /// Google OAuth client ID (type iOS), "….apps.googleusercontent.com".
+    // Cloud backup (Settings → Google Drive).
+    /// Developer override of the Google OAuth client ID, for builds without one in
+    /// Info.plist (`CricReelGoogleClientID`). Users never need this.
     @Published var cloudClientID: String { didSet { persist() } }
-    /// Upload and re-file clips automatically (otherwise only on "Sync Now").
+    /// Upload and rename clips automatically (otherwise only on "Sync Now").
     @Published var cloudAutoSync: Bool { didSet { persist() } }
     /// Upload clips over Wi‑Fi only.
     @Published var cloudWiFiOnly: Bool { didSet { persist() } }
@@ -87,8 +88,7 @@ final class SettingsStore: ObservableObject {
         overlayRevealDelay = d.object(forKey: "overlayDelay") as? Double ?? 1.0
         autoSaveReelsToPhotos = d.object(forKey: "autoSaveReels") as? Bool ?? false
         recordTelemetry = d.object(forKey: "telemetry") as? Bool ?? true
-        cloudClientID = d.string(forKey: "cloudClientID")
-            ?? (Bundle.main.object(forInfoDictionaryKey: "CricReelGoogleClientID") as? String) ?? ""
+        cloudClientID = d.string(forKey: "cloudClientID") ?? ""
         cloudAutoSync = d.object(forKey: "cloudAutoSync") as? Bool ?? true
         cloudWiFiOnly = d.object(forKey: "cloudWiFiOnly") as? Bool ?? true
     }
@@ -110,6 +110,18 @@ final class SettingsStore: ObservableObject {
         d.set(cloudClientID, forKey: "cloudClientID")
         d.set(cloudAutoSync, forKey: "cloudAutoSync")
         d.set(cloudWiFiOnly, forKey: "cloudWiFiOnly")
+    }
+
+    /// Google OAuth client ID built into the app, if any.
+    static var builtInCloudClientID: String {
+        ((Bundle.main.object(forInfoDictionaryKey: "CricReelGoogleClientID") as? String) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The client ID sign-in uses: the built-in one, else the developer override.
+    var effectiveCloudClientID: String {
+        let builtIn = Self.builtInCloudClientID
+        return builtIn.isEmpty ? cloudClientID : builtIn
     }
 
     var recordingConfiguration: RecordingConfiguration {

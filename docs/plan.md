@@ -92,27 +92,25 @@ Log how the phone behaves over a real match / nets session, export it, and analy
 - [x] F2 (M) Reel opening card (teams, date, venue) and closing result card, with the app logo.
 - [x] F3 (M) Per-player reels from Journeys ("all my boundaries / wickets").
 
-### 6. L — Nets clips: fix tags afterwards + cloud storage — NEW (2026-12)
+### 6. L — Fix tags afterwards + Google Drive storage — NEW (2026-12)
 Status: implemented, not yet built or run on a device (written without Xcode).
 - [x] L1 (S) Re-tag nets clips after capture: batter and/or bowler for one clip, a
   multi-selection, or "from this ball on"; add a missing player from the same sheet
   (`NetsTagSheet.swift`).
-- [x] L2 (M) Provider-neutral `CloudStore` protocol; `CloudLayout` (folder/file names from
-  batter + bowler) and `CloudPlan` (what to move/rename when tags change) are pure and
-  unit-tested (`CloudLayoutTests`).
-- [x] L3 (M) Google Drive backend without SDK (`GoogleDriveStore.swift`): OAuth PKCE via
-  `ASWebAuthenticationSession`, `drive.file` scope, resumable uploads, refresh token in the
-  Keychain. Layout `CricReel Nets/<Player>/Batting/<clip>` + shortcut in
-  `<Bowler>/Bowling/`. Root folder shared "anyone with the link: viewer"; uploader owns
-  everything (read & write).
-- [x] L4 (M) `CloudSync`: uploads new clips, moves/renames on re-tag or player rename,
-  trashes deleted clips, pauses during capture, Wi‑Fi only option, per-clip status in the
-  session list, Settings → Cloud Backup (sign in, share/copy view link, sync now).
-- [ ] L5 Verify on device: sign-in, upload, re-tag → move, player rename, delete → trash,
-  link opens view-only in a browser signed out.
-- Later: per-player view links (share one player's folder only); named editors (co-coach
-  read & write); free up phone space by removing local copies of uploaded clips and
-  streaming from the cloud; background `URLSession` uploads; match clips too.
+- [x] L2 (M) One app folder in Drive (`drive.file` scope: the app sees only what it made):
+  `CricReel/Matches/<date A v B>/` (match.json, scorecard.txt, every ball clip) and
+  `CricReel/Nets/<date>/<batter>_<bowler>_<id>.mp4`. Root shared "anyone with the link:
+  viewer"; the uploader owns everything. Layout in `CloudStore.swift` (unit-tested).
+- [x] L3 (M) Google Drive without SDK (`GoogleDriveStore.swift`): OAuth PKCE, built-in client
+  ID (Info.plist) so users only tap *Connect Google Drive*.
+- [x] L4 (M) `CloudSync`: uploads after capture, renames on re-tag / player rename, re-uploads
+  match data when it changes, trashes deleted clips / sessions / matches and clips of undone
+  balls; Wi‑Fi only option; per-clip status in nets sessions.
+- [ ] L5 Developer: create the Google client ID once (README → Google Drive) and put it in
+  Info.plist. Then verify on device: connect, upload, re-tag → rename, match folder contents,
+  view link opens signed out.
+- Later: free phone space by removing local copies of uploaded clips; background `URLSession`
+  uploads; per-clip status for match balls; other providers behind `CloudStore`.
 
 ## LATER — next iterations
 

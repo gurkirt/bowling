@@ -242,6 +242,15 @@ final class Match {
 
     @Relationship(deleteRule: .cascade, inverse: \Innings.match) var innings: [Innings]
 
+    // Cloud copy (see CloudSync): CricReel/Matches/<date> <A> v <B>/
+    var cloudDataFileID: String?
+    var cloudDataHash: String?
+    var cloudScorecardFileID: String?
+    var cloudScorecardHash: String?
+    /// Every ball clip uploaded for this match; one whose ball is gone (undo, edit) is
+    /// removed from the cloud on the next sync.
+    var cloudClipFileIDs: [String]?
+
     init(id: UUID = UUID(),
          date: Date = .now,
          venue: String = "",
@@ -394,6 +403,12 @@ final class Delivery {
     var highlightTags: [HighlightTag]
 
     var innings: Innings?
+
+    // Cloud copy of the clip (see CloudSync), as for nets clips.
+    var cloudFileID: String?
+    var cloudFileName: String?
+    var cloudLink: String?
+    var cloudError: String?
 
     init(id: UUID = UUID(),
          timestamp: Date = .now,

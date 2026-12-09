@@ -5,5 +5,10 @@
 	<!-- Show the app's Documents (clips, reels, telemetry) in Finder and the Files app. -->
 	<key>UIFileSharingEnabled</key>
 	<true/>
+	<!-- Google Drive: the app's OAuth client ID (type iOS, bundle com.cricreel.app), e.g.
+	     1234-abc.apps.googleusercontent.com. Set once by the developer (CricReel/README.md →
+	     Google Drive); users then only tap "Connect Google Drive". -->
+	<key>CricReelGoogleClientID</key>
+	<string></string>
 </dict>
 </plist>

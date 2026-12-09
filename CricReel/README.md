@@ -34,29 +34,46 @@ Pure scoring rules are unit-tested (no device needed):
 - Highlight reels: `Documents/Highlights/`.
 - Match data: on-device SwiftData store.
 
-## Nets: fix tags afterwards + cloud backup
-- **Re-tag clips** in a nets session (swipe right on a clip, long-press, or *Select* → *Tag*):
-  change the batter and/or bowler of one clip, a selection, or *Retag From This Ball On…*
-  (the batter changed and nobody tapped *Change*). A player who isn't in the pool yet can be
-  added from the same sheet.
-- **Cloud backup** (Settings → Cloud Backup), Google Drive first; other providers plug in
-  behind the `CloudStore` protocol (`CloudStore.swift`). Nets clips are filed by player:
+## Fix who batted / bowled afterwards (nets)
+In a nets session, swipe right on a clip (or long-press, or *Select* → *Tag*) to change its
+batter and/or bowler. *Retag From This Ball On…* fixes every ball after a missed batter
+change. A missing player can be added from the same sheet.
 
-  ```
-  CricReel Nets/                        anyone with the link can view
-    Virat Kohli/Batting/2026-12-09 14.32.05 #7 Virat Kohli v Jasprit Bumrah.mp4
-    Jasprit Bumrah/Bowling/…same name…  (a Drive shortcut to the file above)
-  ```
+## Google Drive
+For people using the app: **Settings → Google Drive → Connect Google Drive**, pick the
+Google account, done. Everything goes into one folder the app creates; it can't see the
+rest of the Drive.
 
-  Your Google account owns every file and folder (read & write); the shared link is
-  view-only. Re-tagging a clip moves/renames it (and its shortcut) on the next sync;
-  renaming a player renames their folder and clips; deleting a clip on the phone moves the
-  Drive copy to the Drive trash. Uploads pause while a capture screen is open and default to
-  Wi‑Fi only. The app uses the `drive.file` scope, so it only sees files it created.
-- **One-time Google setup**: in Google Cloud Console enable the *Google Drive API*, configure
-  the OAuth consent screen (External, add your account as a test user), create an OAuth client
-  ID of type **iOS** for bundle ID `com.cricreel.app`, and paste it into Settings → Cloud
-  Backup → OAuth client ID. No Xcode URL-scheme setup or SDK is needed.
+```
+CricReel/                                   share link: anyone with it can view
+  Matches/
+    2026-12-09 Kerala Warriors v Gladiators/
+      match.json                            every ball (machine-readable)
+      scorecard.txt
+      1-3.2_Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4    innings-over.ball_batter_bowler_id
+  Nets/
+    2026-12-09/
+      Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4          batter_bowler_id ("NA" if not tagged)
+```
 
-## Scope (v1)
-Runs 0–6, wickets, and wides only. Byes/no-balls/leg-byes/free-hits are intentionally excluded; the data model (`ExtraType` + per-extra run config) is designed to extend later.
+- The signed-in account owns everything (read & write). *Share View Link* gives a link
+  anyone can watch from, without being able to change or delete anything.
+- Uploads start when you leave the camera screen (Wi‑Fi only by default).
+- Changing a clip's batter/bowler, or renaming a player, renames the file in Drive.
+- Deleting a clip, a nets session or a match on the phone moves its Drive copy to the
+  Drive trash (recoverable for 30 days). Match data is re-uploaded when the score changes.
+
+### One-time developer setup (5 minutes, once per app — not per user)
+Google requires every app that uses Drive to have its own client ID.
+1. Go to <https://console.cloud.google.com>, create a project called *CricReel*.
+2. *APIs & Services → Library*: enable **Google Drive API**.
+3. *Google Auth Platform*: fill in the app name and your email, audience **External**,
+   then **Publish app** (status *In production*). The app only asks for the `drive.file`
+   scope (its own files), which needs no Google review, and publishing avoids the 7-day
+   sign-in expiry and the test-user list.
+4. *Clients → Create client → iOS*, bundle ID `com.cricreel.app`. Copy the client ID
+   (`1234-abc.apps.googleusercontent.com`).
+5. Paste it into `CricReel/Info.plist` → `CricReelGoogleClientID` and rebuild.
+
+That's all: no SDK, no URL schemes. Other cloud providers can be added behind the
+`CloudStore` protocol (`CloudStore.swift`).
