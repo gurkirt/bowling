@@ -542,6 +542,7 @@ struct ActionTile: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: systemImage).font(.title3.weight(.semibold))
+                .frame(height: 24)
             Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, minHeight: 68)
