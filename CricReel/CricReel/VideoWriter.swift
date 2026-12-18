@@ -2,9 +2,10 @@
 //  VideoWriter.swift
 //  CricReel
 //
-//  Keeps a pre-trigger ring of pixel frames. On a trigger it hands the ring to a new
-//  clip and keeps queueing camera frames behind it while the H.264 writer is set up on
-//  a separate queue; frames are then fed to the encoder as fast as it accepts them.
+//  Keeps a pre-trigger ring of pixel frames. While waiting it starts the next clip's
+//  writer (HEVC encoder) ahead of time, so on a trigger the ring and live frames go
+//  straight to a running encoder; if none is ready, frames queue up while one is made on
+//  a separate queue. Clips are written to a temporary file, then moved into Documents.
 //  The camera's own buffers are never held while waiting (frames are copied into our
 //  pool when the encoder is busy), so the capture output never runs out of buffers and
 //  no frame is dropped between the pre- and post-trigger parts. Clips use the real
@@ -75,6 +76,21 @@ class VideoWriter: ObservableObject {
     private var clipTriggerOffset: Double = 0
     private var clipEndTime: CMTime = .zero     // frames at or after this aren't in the clip
     private var drainScheduled = false
+    /// A writer started ahead of the next trigger (see prepareSpareIfNeeded).
+    private var spare: WriterParts?
+    private var spareBuilding = false
+    /// Bumped whenever settings change, so a spare made for old settings is thrown away.
+    private var spareGeneration = 0
+    /// Where the clip is moved once written (writers write to a temporary file first).
+    private var clipFinalURL: URL?
+    /// Milliseconds from trigger to a running encoder for the last clip (0 = spare used).
+    /// For tests and telemetry.
+    private(set) var lastSetupMs = -1
+    /// A writer is started and waiting for the next trigger (tests).
+    var hasSpareWriter: Bool { writingQueue.sync { spare != nil } }
+    /// A trigger arrived while the spare was still starting: hand it to this clip when ready.
+    private var clipAwaitingSpare: Int?
+    private var clipTriggeredAt = Date()
     private var stats = ClipStats()
 
     /// A pause in capture longer than this (cooldown, battery pause, calibration) breaks
@@ -106,6 +122,7 @@ class VideoWriter: ObservableObject {
             guard let self else { return }
             self.config = newConfig
             self.cleanup()
+            self.discardSpare()
             self.pixelBufferPool = nil
             let dims = newConfig.resolution.dimensions
             self.videoWidth  = dims.width
@@ -117,6 +134,7 @@ class VideoWriter: ObservableObject {
     func setAudioEnabled(_ on: Bool) {
         writingQueue.async { [weak self] in
             guard let self else { return }
+            if self.audioEnabled != on { self.discardSpare() }
             self.audioEnabled = on
             if !on {
                 self.audioRing.removeAll()
@@ -191,6 +209,7 @@ class VideoWriter: ObservableObject {
                 guard let copy = self.copyPixelBuffer(src) else { return }
                 self.ring.append(BufferedFrame(pixelBuffer: copy, timestamp: ts))
                 if self.ring.count > self.preTriggerTarget { self.ring.removeFirst() }
+                self.prepareSpareIfNeeded()
                 if !self.armed,
                    self.ring.count >= self.preTriggerTarget,
                    Date() >= self.cooldownEndTime,
@@ -253,12 +272,28 @@ class VideoWriter: ObservableObject {
 
     // MARK: - Video Writing
 
-    /// Create the writer off writingQueue, then start feeding it.
-    private func prepareWriter(for id: Int) {
+    /// An open writer (encoder started) with its inputs.
+    private struct WriterParts {
+        let writer: AVAssetWriter
+        let input: AVAssetWriterInput
+        let adaptor: AVAssetWriterInputPixelBufferAdaptor
+        let audio: AVAssetWriterInput?
+        let url: URL
+        /// The settings it was made for; a spare is only used while they still match.
+        let key: String
+    }
+
+    /// Settings a writer depends on.
+    private var writerKey: String {
+        "\(videoWidth)x\(videoHeight) \(pixelFormat) \(Int(config.frameRate.value))fps "
+            + "\(config.quality.rawValue) audio=\(audioEnabled && audioFormat != nil)"
+    }
+
+    /// The next clip's file name: criclip_<date>_<time>, as the training data uses; "_2", "_3"
+    /// only if two clips start in the same second (never overwrite a clip).
+    private static func nextClipURL() -> URL {
         let fmt = DateFormatter()
         fmt.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-        // Keep the criclip_<date>_<time> naming the training data uses; suffix "_2", "_3"
-        // only if two clips start in the same second (never overwrite a clip).
         let base = "criclip_\(fmt.string(from: Date()))"
         var candidate = ClipStore.documentsDirectory.appendingPathComponent("\(base).mp4")
         var n = 2
@@ -266,85 +301,178 @@ class VideoWriter: ObservableObject {
             candidate = ClipStore.documentsDirectory.appendingPathComponent("\(base)_\(n).mp4")
             n += 1
         }
-        let width = videoWidth, height = videoHeight, pixelFormat = pixelFormat, outURL = candidate
-        let audioFormat = audioEnabled ? audioFormat : nil
+        return candidate
+    }
+
+    /// Create and start a writer (slow: the encoder starts up here — seconds at 4K).
+    /// Runs on setupQueue.
+    private static func buildWriter(url: URL, key: String, width: Int, height: Int, pixelFormat: OSType,
+                                    fps: Int, hevcBitRate: Int, h264BitRate: Int,
+                                    audioFormat: CMFormatDescription?) throws -> WriterParts {
+        try? FileManager.default.removeItem(at: url)
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+        // HEVC (H.265) at a size-aware bitrate: about a third of the old H.264 file at 4K 60.
+        // H.264 only if this device can't encode HEVC.
+        let hevc: [String: Any] = [
+            AVVideoCodecKey: AVVideoCodecType.hevc,
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height,
+            AVVideoCompressionPropertiesKey: [
+                AVVideoAverageBitRateKey: hevcBitRate,
+                AVVideoExpectedSourceFrameRateKey: fps,
+                AVVideoMaxKeyFrameIntervalKey: fps * 2,
+            ],
+        ]
+        let h264: [String: Any] = [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height,
+            AVVideoCompressionPropertiesKey: [
+                AVVideoAverageBitRateKey: h264BitRate,
+                AVVideoExpectedSourceFrameRateKey: fps,
+                AVVideoMaxKeyFrameIntervalKey: fps * 2,
+                AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+            ],
+        ]
+        let videoSettings = writer.canApply(outputSettings: hevc, forMediaType: .video) ? hevc : h264
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
+        input.expectsMediaDataInRealTime = true
+        input.transform = .identity   // pixel data is already portrait (videoRotationAngle=90)
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: pixelFormat,
+            kCVPixelBufferWidthKey as String: width,
+            kCVPixelBufferHeightKey as String: height,
+        ])
+        guard writer.canAdd(input) else { throw WriterError.cannotAddInput }
+        writer.add(input)
+        let audio = audioFormat.flatMap { Self.makeAudioInput(format: $0) }
+        if let audio, writer.canAdd(audio) { writer.add(audio) }
+        guard writer.startWriting() else { throw writer.error ?? WriterError.startFailed }
+        writer.startSession(atSourceTime: .zero)
+        return WriterParts(writer: writer, input: input, adaptor: adaptor,
+                           audio: audio.flatMap { writer.inputs.contains($0) ? $0 : nil }, url: url, key: key)
+    }
+
+    /// While waiting for a delivery, start the next clip's writer so a trigger can stream
+    /// straight into a running encoder — otherwise, at 4K, frames pile up for seconds
+    /// while it starts, and the camera drops them. Runs on writingQueue.
+    private func prepareSpareIfNeeded() {
+        guard state == .buffering, spare == nil, !spareBuilding, pixelBufferPool != nil,
+              !audioEnabled || audioFormat != nil else { return }
+        spareBuilding = true
+        let key = writerKey
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("criclip_next_\(UUID().uuidString).mp4")
+        let width = videoWidth, height = videoHeight, pixelFormat = pixelFormat
         let fps = Int(config.frameRate.value)
         let hevcBitRate = config.quality.bitRate(width: width, height: height, fps: config.frameRate.value)
         let h264BitRate = targetBitRate()
+        let audioFormat = audioEnabled ? audioFormat : nil
+        let generation = spareGeneration
+        let started = Date()
+        setupQueue.async { [weak self] in
+            let parts = try? Self.buildWriter(url: url, key: key, width: width, height: height,
+                                              pixelFormat: pixelFormat, fps: fps, hevcBitRate: hevcBitRate,
+                                              h264BitRate: h264BitRate, audioFormat: audioFormat)
+            let ms = Int(Date().timeIntervalSince(started) * 1000)
+            guard let self else { parts?.writer.cancelWriting(); return }
+            self.writingQueue.async {
+                self.spareBuilding = false
+                guard let parts else { return }
+                // Settings changed while it was being made: throw it away.
+                guard generation == self.spareGeneration, parts.key == self.writerKey else {
+                    Self.discard(parts)
+                    self.clipAwaitingSpare = nil
+                    return
+                }
+                // A clip is already waiting for it.
+                if let waiting = self.clipAwaitingSpare, waiting == self.clipID,
+                   self.state == .preparing || self.state == .finishing {
+                    self.clipAwaitingSpare = nil
+                    self.stats.setupMs = Int(Date().timeIntervalSince(self.clipTriggeredAt) * 1000)
+                    self.attach(parts)
+                    Telemetry.shared.event("writer_ready", "\(ms)ms (clip waited) \(key)")
+                    return
+                }
+                self.spare = parts
+                Telemetry.shared.event("writer_ready", "\(ms)ms \(key)")
+            }
+        }
+    }
+
+    /// Drop the spare writer (settings changed, capture stopped). Runs on writingQueue.
+    private func discardSpare() {
+        spareGeneration &+= 1
+        clipAwaitingSpare = nil
+        if let spare { Self.discard(spare) }
+        spare = nil
+    }
+
+    private static func discard(_ parts: WriterParts) {
+        parts.writer.cancelWriting()
+        try? FileManager.default.removeItem(at: parts.url)
+    }
+
+    /// Start writing the clip: with the spare writer at once when there is one, otherwise
+    /// create one now (frames queue up meanwhile).
+    private func prepareWriter(for id: Int) {
+        clipFinalURL = Self.nextClipURL()
+        clipTriggeredAt = Date()
+        if let parts = spare, parts.key == writerKey {
+            spare = nil
+            stats.setupMs = 0
+            attach(parts)
+            return
+        }
+        if spareBuilding {
+            // Nearly there: take it when it's ready rather than start another behind it.
+            clipAwaitingSpare = id
+            return
+        }
+        discardSpare()
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("criclip_next_\(UUID().uuidString).mp4")
+        let key = writerKey
+        let width = videoWidth, height = videoHeight, pixelFormat = pixelFormat
+        let fps = Int(config.frameRate.value)
+        let hevcBitRate = config.quality.bitRate(width: width, height: height, fps: config.frameRate.value)
+        let h264BitRate = targetBitRate()
+        let audioFormat = audioEnabled ? audioFormat : nil
         let started = Date()
 
         setupQueue.async { [weak self] in
-            guard let self else { return }
-            let result: Result<(AVAssetWriter, AVAssetWriterInput, AVAssetWriterInputPixelBufferAdaptor,
-                                AVAssetWriterInput?), Error>
-            do {
-                let writer = try AVAssetWriter(outputURL: outURL, fileType: .mp4)
-                // HEVC (H.265) at a size-aware bitrate: about a third of the old H.264 file
-                // at 4K 60. H.264 only if this device can't encode HEVC.
-                let hevc: [String: Any] = [
-                    AVVideoCodecKey: AVVideoCodecType.hevc,
-                    AVVideoWidthKey: width,
-                    AVVideoHeightKey: height,
-                    AVVideoCompressionPropertiesKey: [
-                        AVVideoAverageBitRateKey: hevcBitRate,
-                        AVVideoExpectedSourceFrameRateKey: fps,
-                        AVVideoMaxKeyFrameIntervalKey: fps * 2,
-                    ],
-                ]
-                let h264: [String: Any] = [
-                    AVVideoCodecKey: AVVideoCodecType.h264,
-                    AVVideoWidthKey: width,
-                    AVVideoHeightKey: height,
-                    AVVideoCompressionPropertiesKey: [
-                        AVVideoAverageBitRateKey: h264BitRate,
-                        AVVideoExpectedSourceFrameRateKey: fps,
-                        AVVideoMaxKeyFrameIntervalKey: fps * 2,
-                        AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
-                    ],
-                ]
-                let videoSettings = writer.canApply(outputSettings: hevc, forMediaType: .video) ? hevc : h264
-                let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
-                input.expectsMediaDataInRealTime = true
-                input.transform = .identity   // pixel data is already portrait (videoRotationAngle=90)
-                let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
-                    kCVPixelBufferPixelFormatTypeKey as String: pixelFormat,
-                    kCVPixelBufferWidthKey as String: width,
-                    kCVPixelBufferHeightKey as String: height,
-                ])
-                guard writer.canAdd(input) else { throw WriterError.cannotAddInput }
-                writer.add(input)
-                let audio = audioFormat.flatMap { Self.makeAudioInput(format: $0) }
-                if let audio {
-                    if writer.canAdd(audio) { writer.add(audio) }
-                }
-                guard writer.startWriting() else { throw writer.error ?? WriterError.startFailed }
-                writer.startSession(atSourceTime: .zero)
-                result = .success((writer, input, adaptor, audio.flatMap { writer.inputs.contains($0) ? $0 : nil }))
-            } catch {
-                result = .failure(error)
+            let result = Result {
+                try Self.buildWriter(url: url, key: key, width: width, height: height, pixelFormat: pixelFormat,
+                                     fps: fps, hevcBitRate: hevcBitRate, h264BitRate: h264BitRate,
+                                     audioFormat: audioFormat)
             }
-
+            guard let self else { return }
             self.writingQueue.async {
                 guard id == self.clipID, self.state == .preparing || self.state == .finishing else {
-                    if case .success(let parts) = result { parts.0.cancelWriting() }
+                    if case .success(let parts) = result { Self.discard(parts) }
                     return
                 }
                 switch result {
-                case .success(let (writer, input, adaptor, audio)):
-                    self.assetWriter = writer
-                    self.videoInput = input
-                    self.adaptor = adaptor
-                    self.audioInput = audio
-                    if audio == nil { self.pendingAudio.removeAll() }
-                    self.currentClipURL = outURL
+                case .success(let parts):
                     self.stats.setupMs = Int(Date().timeIntervalSince(started) * 1000)
-                    if self.state == .preparing { self.state = .streaming }
-                    self.drainPending()
+                    self.attach(parts)
                 case .failure(let error):
                     self.failWrite(error.localizedDescription)
                 }
             }
         }
+    }
+
+    /// Use an open writer for the current clip. Runs on writingQueue.
+    private func attach(_ parts: WriterParts) {
+        assetWriter = parts.writer
+        videoInput = parts.input
+        adaptor = parts.adaptor
+        audioInput = parts.audio
+        if parts.audio == nil { pendingAudio.removeAll() }
+        currentClipURL = parts.url
+        if state == .preparing { state = .streaming }
+        drainPending()
     }
 
     /// AAC track matching the microphone's sample rate (mono or stereo).
@@ -461,7 +589,10 @@ class VideoWriter: ObservableObject {
         input.markAsFinished()
         audioInput?.markAsFinished()
         let stats = self.stats
+        lastSetupMs = stats.setupMs
         let id = clipID
+        let finalURL = clipFinalURL ?? Self.nextClipURL()
+        clipFinalURL = nil
         assetWriter = nil
         videoInput = nil
         adaptor = nil
@@ -471,7 +602,18 @@ class VideoWriter: ObservableObject {
 
         writer.finishWriting { [weak self] in
             guard let self else { return }
-            let err = writer.error
+            var err = writer.error
+            // Written to a temporary file; give it the clip's name in Documents.
+            var savedURL = outURL
+            if err == nil {
+                do {
+                    try? FileManager.default.removeItem(at: finalURL)
+                    try FileManager.default.moveItem(at: outURL, to: finalURL)
+                    savedURL = finalURL
+                } catch {
+                    err = error
+                }
+            }
             let detail = "pre=\(stats.preFrames) post=\(stats.postFrames) written=\(stats.appended) "
                 + "failed=\(stats.failedAppends) maxQueue=\(stats.maxPending) setup=\(stats.setupMs)ms"
                 + (stats.audioAppended + stats.audioFailed > 0
@@ -487,18 +629,18 @@ class VideoWriter: ObservableObject {
                 self.cooldownEndTime = Date().addingTimeInterval(cooldown)
                 Telemetry.shared.event(err == nil ? "clip_saved" : "clip_failed", detail)
                 let triggerOffset = self.clipTriggerOffset
-                print("\(err == nil ? "✅" : "❌") [CricReel] clip \(id) \(outURL.lastPathComponent): \(detail)")
+                print("\(err == nil ? "✅" : "❌") [CricReel] clip \(id) \(savedURL.lastPathComponent): \(detail)")
                 DispatchQueue.main.async {
                     if let err {
                         self.lastError = err.localizedDescription
                     } else {
-                        self.lastSavedURL = outURL
+                        self.lastSavedURL = savedURL
                         // For "follow the ball" playback (ClipZoom).
                         MainActor.assumeIsolated {
                             ClipMeta(triggerTime: triggerOffset, stumpBox: StumpBox.load(),
-                                     capture: .current).save(forClip: outURL)
+                                     capture: .current).save(forClip: savedURL)
                         }
-                        NotificationCenter.default.post(name: .newClipSaved, object: outURL)
+                        NotificationCenter.default.post(name: .newClipSaved, object: savedURL)
                     }
                     self.beginCooldownUI(duration: cooldown)
                 }
@@ -550,6 +692,8 @@ class VideoWriter: ObservableObject {
         print("❌ [CricReel] VideoWriter: \(msg)")
         Telemetry.shared.event("clip_failed", msg)
         if let writer = assetWriter, writer.status == .writing { writer.cancelWriting() }
+        if let url = currentClipURL { try? FileManager.default.removeItem(at: url) }
+        clipFinalURL = nil
         assetWriter = nil
         videoInput = nil
         adaptor = nil
@@ -571,7 +715,9 @@ class VideoWriter: ObservableObject {
     // MARK: - Pixel Buffer Pool
 
     private func createPool(width: Int, height: Int, format: OSType) -> Bool {
-        let poolAttrs  = [kCVPixelBufferPoolMinimumBufferCountKey: 60] as CFDictionary
+        // Pre-allocate the pre-trigger ring plus a little headroom; the pool grows on demand.
+        // (A fixed 60 was ~190 MB at 1080p but ~750 MB at 4K.)
+        let poolAttrs  = [kCVPixelBufferPoolMinimumBufferCountKey: preTriggerTarget + 6] as CFDictionary
         let bufAttrs: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: format,
             kCVPixelBufferWidthKey  as String: width,
@@ -644,6 +790,8 @@ class VideoWriter: ObservableObject {
     /// Runs on writingQueue.
     private func cleanup() {
         if let writer = assetWriter, writer.status == .writing { writer.cancelWriting() }
+        if let url = currentClipURL { try? FileManager.default.removeItem(at: url) }
+        clipFinalURL = nil
         assetWriter = nil
         videoInput = nil
         adaptor = nil

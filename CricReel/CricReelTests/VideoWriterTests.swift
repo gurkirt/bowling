@@ -24,9 +24,10 @@ final class VideoWriterTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeWriter(pre: Double = 1, post: Double = 1, cooldown: Double = 0.5) -> VideoWriter {
+    private func makeWriter(pre: Double = 1, post: Double = 1, cooldown: Double = 0.5,
+                            resolution: VideoResolution = .hd1080) -> VideoWriter {
         let writer = VideoWriter()
-        writer.updateConfiguration(RecordingConfiguration(resolution: .hd1080, frameRate: .fps30,
+        writer.updateConfiguration(RecordingConfiguration(resolution: resolution, frameRate: .fps30,
                                                           preTriggerDuration: pre, postTriggerDuration: post,
                                                           cooldownDuration: cooldown))
         writer.startCamera()
@@ -34,9 +35,12 @@ final class VideoWriterTests: XCTestCase {
     }
 
     /// A small NV12 frame (the camera's pixel format) stamped at `index / fps` + `offset`.
+    private var frameSize = (width: 320, height: 568)
+
     private func frame(_ index: Int, offset: Double = 0) -> CMSampleBuffer {
         var pb: CVPixelBuffer?
-        CVPixelBufferCreate(kCFAllocatorDefault, 320, 568, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+        CVPixelBufferCreate(kCFAllocatorDefault, frameSize.width, frameSize.height,
+                            kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
                             [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &pb)
         let buffer = pb!
         if formatDescription == nil {
@@ -105,6 +109,40 @@ final class VideoWriterTests: XCTestCase {
         // Span of 59 frames at 30 fps (the absolute start carries the encoder's one-frame
         // B-frame reorder offset, so check the span rather than the first timestamp).
         XCTAssertEqual((times.last ?? 0) - (times.first ?? 0), 58 / fps, accuracy: 0.002)
+    }
+
+    /// 4K: the encoder is started while waiting for a delivery, so a trigger streams
+    /// straight in and no frame is lost after it (on a phone, starting it at the trigger
+    /// took 5 s and dropped most post-trigger frames).
+    func testFourKClipHasEveryFrameAcrossTheTrigger() throws {
+        frameSize = (2160, 3840)
+        let writer = makeWriter(resolution: .uhd4k)
+        arm(writer, upTo: 30)
+        // Waiting for the ball: the spare encoder starts (slower when the machine is busy).
+        for _ in 0..<100 where !writer.hasSpareWriter { settle(0.1) }
+        XCTAssertTrue(writer.hasSpareWriter, "encoder started while waiting")
+
+        let saved = expectation(forNotification: .newClipSaved, object: nil) { note in
+            if let url = note.object as? URL { self.savedURLs.append(url) }
+            return true
+        }
+        writer.triggerRecording()
+        for i in 31...60 { writer.addFrame(frame(i)) }
+        // Encoding 4K in the simulator next to other tests can take a while (the phone's
+        // hardware encoder is far faster).
+        wait(for: [saved], timeout: 90)
+
+        XCTAssertEqual(writer.lastSetupMs, 0, "the encoder started before the trigger was used")
+        let url = try XCTUnwrap(savedURLs.first)
+        XCTAssertEqual(url.deletingLastPathComponent().standardizedFileURL,
+                       ClipStore.documentsDirectory.standardizedFileURL, "moved into Documents")
+        XCTAssertTrue(url.lastPathComponent.hasPrefix("criclip_"))
+        let track = try XCTUnwrap(AVURLAsset(url: url).tracks(withMediaType: .video).first)
+        XCTAssertEqual(track.naturalSize.width, 2160)
+        let times = try frameTimes(of: url)
+        XCTAssertEqual(times.count, 59, "30 pre-trigger + 29 post-trigger frames")
+        let gaps = zip(times.dropFirst(), times).map { $0 - $1 }
+        XCTAssertEqual(gaps.max() ?? 0, 1 / fps, accuracy: 0.002, "no missing frames")
     }
 
     func testCapturePauseNeverSplicesStaleFrames() throws {
