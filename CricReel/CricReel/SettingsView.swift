@@ -65,12 +65,12 @@ struct SettingsView: View {
                         stepperRow("Bowler zoom", value: $settings.zoomBowler, range: 1...2.5, step: 0.1, unit: "×")
                         stepperRow("Batter zoom", value: $settings.zoomBatter, range: 1.5...5, step: 0.5, unit: "×")
                         stepperRow("Starts before release", value: $settings.zoomLead,
-                                   range: 0.2...1, step: 0.1, unit: "s")
+                                   range: 0.3...1.5, step: 0.1, unit: "s")
                     }
                 } header: {
                     Text("Replay zoom")
                 } footer: {
-                    Text("While watching, replays zoom in on the bowler as the ball is released, then follow it to the batter. Clips are always recorded full frame; the zoom is only applied when you watch or share.")
+                    Text("While watching, replays zoom in on the bowler as the ball is released, then glide to the batter. A longer start time makes it slower and calmer. Clips are always recorded full frame; the zoom is only applied when you watch or share.")
                 }
 
                 Section(header: Text("Detection"),

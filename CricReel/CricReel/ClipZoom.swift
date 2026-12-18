@@ -5,12 +5,13 @@
 //  "Follow the ball" playback: a digital zoom laid over a clip when it plays or is shared.
 //  The recorded file is never changed.
 //
-//    until 0.5 s before the trigger   full frame
-//    0.5 s before → the trigger       ease in on the bowler at the stumps (release)
-//    the trigger → 0.5 s after        follow the ball down the pitch to the batter, then hold
+//    until 0.8 s before the trigger   full frame
+//    0.8 s before → the trigger       ease in on the bowler at the stumps (release)
+//    the trigger → 0.15 s after       hold on the bowler through the release
+//    then over 1.2 s                  glide down the pitch to the batter, then hold
 //
-//  So the zoom happens within one second around the release. The lead time and how far
-//  to zoom on the bowler and on the batter are settings (Settings → Replay zoom).
+//  Gentle zoom amounts and a soft ease-in/out keep it calm rather than busy. The lead time
+//  (the glide takes 1.5× as long) and both zoom amounts are settings (Settings → Replay zoom).
 //
 //  Where to look comes from the bowler's-end stump box (calibration). The batter's place
 //  relative to the stumps comes from 316 hand-labelled deliveries (videos/*.json): feet
@@ -59,12 +60,14 @@ enum ZoomPlan {
     /// How far to zoom and when. Zoom factors are of the whole frame (2× = half the height).
     struct Config: Equatable {
         /// Zoom on the bowler at release.
-        var bowlerZoom: Double = 1.4
+        var bowlerZoom: Double = 1.3
         /// Zoom on the batter after the ball is bowled.
-        var batterZoom: Double = 3.0
-        /// Seconds before the trigger the zoom starts; the move to the batter takes as long
-        /// again after it.
-        var lead: Double = 0.5
+        var batterZoom: Double = 2.5
+        /// Seconds before the trigger the zoom starts; the glide to the batter takes 1.5× this.
+        var lead: Double = 0.8
+        /// Seconds the view stays on the bowler after the release.
+        var hold: Double = 0.15
+        var glide: Double { lead * 1.5 }
 
         @MainActor static var current: Config {
             let s = SettingsStore.shared
@@ -100,15 +103,17 @@ enum ZoomPlan {
         let lead = max(0.1, config.lead)
         let bowler = bowlerRect(meta.stumpBox, config: config)
         let batter = batterRect(meta.stumpBox, aspect: aspect, config: config)
+        let hold = config.hold, glide = max(0.1, config.glide)
         if t < -lead { return full }
         if t < 0 { return lerp(full, bowler, ease((t + lead) / lead)) }
-        if t < lead { return lerp(bowler, batter, ease(t / lead)) }
+        if t < hold { return bowler }
+        if t < hold + glide { return lerp(bowler, batter, ease((t - hold) / glide)) }
         return batter
     }
 
     static func ease(_ x: Double) -> CGFloat {
         let c = min(1, max(0, x))
-        return CGFloat(c * c * (3 - 2 * c))   // smoothstep
+        return CGFloat(c * c * c * (c * (c * 6 - 15) + 10))   // smootherstep: soft start and stop
     }
 
     static func lerp(_ a: CGRect, _ b: CGRect, _ k: CGFloat) -> CGRect {

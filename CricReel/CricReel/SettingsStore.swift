@@ -95,9 +95,20 @@ final class SettingsStore: ObservableObject {
         overlayRevealDelay = d.object(forKey: "overlayDelay") as? Double ?? 1.0
         autoSaveReelsToPhotos = d.object(forKey: "autoSaveReels") as? Bool ?? false
         followBallZoom = d.object(forKey: "followBallZoom") as? Bool ?? true
-        zoomBowler = d.object(forKey: "zoomBowler") as? Double ?? 1.4
-        zoomBatter = d.object(forKey: "zoomBatter") as? Double ?? 3.0
-        zoomLead = d.object(forKey: "zoomLead") as? Double ?? 0.5
+        // Calmer defaults since 2026-12 (was 1.4× / 3× / 0.5 s): values still at the old
+        // defaults move to the new ones once; anything the user chose is kept.
+        var zb = d.object(forKey: "zoomBowler") as? Double ?? 1.3
+        var zt = d.object(forKey: "zoomBatter") as? Double ?? 2.5
+        var zl = d.object(forKey: "zoomLead") as? Double ?? 0.8
+        if !d.bool(forKey: "zoomCalmMigrated") {
+            if abs(zb - 1.4) < 0.001 { zb = 1.3 }
+            if abs(zt - 3.0) < 0.001 { zt = 2.5 }
+            if abs(zl - 0.5) < 0.001 { zl = 0.8 }
+            d.set(true, forKey: "zoomCalmMigrated")
+        }
+        zoomBowler = zb
+        zoomBatter = zt
+        zoomLead = zl
         recordTelemetry = d.object(forKey: "telemetry") as? Bool ?? true
         cloudClientID = d.string(forKey: "cloudClientID") ?? ""
         cloudAutoSync = d.object(forKey: "cloudAutoSync") as? Bool ?? true
