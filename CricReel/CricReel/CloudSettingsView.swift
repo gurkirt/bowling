@@ -101,7 +101,7 @@ struct CloudSettingsView: View {
     private var statusRow: some View {
         if cloud.isSyncing, let p = cloud.progress {
             HStack {
-                Text("Uploading \(p.done) of \(p.total)…")
+                Text("\(p.done) of \(p.total) clips in Drive")
                 Spacer()
                 ProgressView(value: Double(p.done), total: Double(max(p.total, 1))).frame(width: 100)
             }

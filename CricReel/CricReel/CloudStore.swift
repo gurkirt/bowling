@@ -17,9 +17,11 @@
 //            1-3.2_Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4
 //        Nets/
 //          2026-12-09/
-//            Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4
+//            Evening nets · Zurich/                one folder per session (its share link)
+//              Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4
 //
-//  Clip names are <batter>_<bowler>_<id>: spaces become "-", a missing player is "NA", and
+//  Clip names are <batter>_<bowler>_<id>: spaces become "-", an untagged player is
+//  "No-Batter" / "No-Bowler", and
 //  the id (from the clip's record in the app) keeps names unique. Re-tagging a clip only
 //  renames it. The account that uploads owns everything (read & write).
 //
@@ -79,11 +81,17 @@ protocol CloudStore: AnyObject {
     /// The folder with this key under `parentID` (nil = top level), created if missing and
     /// renamed if its title differs.
     func findOrCreateFolder(key: String, title: String, parentID: String?) async throws -> CloudItem
+    /// A file (not a folder) the app made whose name contains `text`, optionally only in
+    /// one folder. Lets a sync that lost its local records (reinstall, reset store) find
+    /// what is already uploaded instead of uploading it again.
+    func findFile(nameContains text: String, parentID: String?) async throws -> CloudItem?
     func uploadFile(at url: URL, name: String, mimeType: String, parentID: String) async throws -> CloudItem
     func uploadData(_ data: Data, name: String, mimeType: String, parentID: String) async throws -> CloudItem
     /// Replace the contents of an existing file.
     func updateData(id: String, data: Data, mimeType: String) async throws
     func rename(id: String, to name: String) async throws
+    /// Put an item in `folderID` (taking it out of its other folders). No-op if already there.
+    func move(id: String, toFolder folderID: String) async throws
     /// Remove an item (Drive: to the trash, recoverable for 30 days). Missing items are fine.
     func deleteItem(id: String) async throws
     /// Let anyone with the link view the item (for a folder: everything in it). Returns the link.
@@ -105,11 +113,22 @@ enum CloudLayout {
     static let matchDataName = "match.json"
     static let scorecardName = "scorecard.txt"
     static let none = "NA"
+    static let noBatter = "No-Batter"
+    static let noBowler = "No-Bowler"
 
-    /// CricReel/Nets/2026-12-09 — every nets session on that day.
-    static func netsPath(date: Date, timeZone: TimeZone = .current) -> [CloudFolder] {
+    /// CricReel/Nets/2026-12-09/<session> — one folder per session, keyed by the session
+    /// so renaming it renames the folder.
+    static func netsPath(sessionID: UUID, date: Date, sessionTitle: String,
+                         timeZone: TimeZone = .current) -> [CloudFolder] {
         let day = dayString(date, timeZone: timeZone)
-        return [root, nets, CloudFolder(key: "nets/\(day)", title: day)]
+        return [root, nets, CloudFolder(key: "nets/\(day)", title: day),
+                CloudFolder(key: "nets-session-\(sessionID.uuidString)", title: sanitize(sessionTitle))]
+    }
+
+    /// Session folder title inside its day folder: "Evening nets · Zurich", else "Session 2".
+    static func sessionFolderTitle(name: String, venue: String, number: Int?) -> String {
+        let parts = [name, venue].map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        return parts.isEmpty ? "Session \(number ?? 1)" : parts.joined(separator: " · ")
     }
 
     /// CricReel/Matches/2026-12-09 Kerala Warriors v Gladiators
@@ -121,7 +140,7 @@ enum CloudLayout {
 
     /// "Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4"
     static func netClipName(batter: String?, bowler: String?, id: UUID) -> String {
-        "\(part(batter))_\(part(bowler))_\(shortID(id)).mp4"
+        "\(part(batter, missing: noBatter))_\(part(bowler, missing: noBowler))_\(shortID(id)).mp4"
     }
 
     /// "1-3.2_Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4": innings-over.ball first so a
@@ -131,12 +150,12 @@ enum CloudLayout {
         "\(innings)-\(over).\(ball)_" + netClipName(batter: batter, bowler: bowler, id: id)
     }
 
-    /// One name segment: no "_" (the separator), spaces as "-", "NA" when missing.
-    static func part(_ name: String?) -> String {
-        guard let name else { return none }
+    /// One name segment: no "_" (the separator), spaces as "-", `missing` when untagged.
+    static func part(_ name: String?, missing: String = none) -> String {
+        guard let name else { return missing }
         let s = sanitize(name).replacingOccurrences(of: "_", with: "-")
             .split(separator: " ").joined(separator: "-")
-        return s.isEmpty ? none : s
+        return s.isEmpty ? missing : s
     }
 
     /// First 8 hex digits of the record's UUID.

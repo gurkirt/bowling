@@ -16,10 +16,21 @@ final class CloudLayoutTests: XCTestCase {
     let date = Date(timeIntervalSince1970: 1_796_826_725)
     let clipID = UUID(uuidString: "1A2B3C4D-0000-4000-8000-000000000000")!
 
-    func testNetsPathIsOneFolderPerDay() {
-        let path = CloudLayout.netsPath(date: date, timeZone: utc)
-        XCTAssertEqual(path.map(\.title), ["CricReel", "Nets", "2026-12-09"])
-        XCTAssertEqual(path.last?.key, "nets/2026-12-09")
+    func testNetsPathIsOneFolderPerSessionInsideTheDay() {
+        let sessionID = UUID()
+        let path = CloudLayout.netsPath(sessionID: sessionID, date: date, sessionTitle: "Evening nets · Zurich",
+                                        timeZone: utc)
+        XCTAssertEqual(path.map(\.title), ["CricReel", "Nets", "2026-12-09", "Evening nets · Zurich"])
+        // Keyed by session, so renaming it renames the folder instead of making a new one.
+        XCTAssertEqual(path.last?.key, "nets-session-\(sessionID.uuidString)")
+    }
+
+    func testSessionFolderTitle() {
+        XCTAssertEqual(CloudLayout.sessionFolderTitle(name: "Evening nets", venue: "Zurich", number: 2),
+                       "Evening nets · Zurich")
+        XCTAssertEqual(CloudLayout.sessionFolderTitle(name: "", venue: "Zurich", number: nil), "Zurich")
+        XCTAssertEqual(CloudLayout.sessionFolderTitle(name: "", venue: "", number: 2), "Session 2")
+        XCTAssertEqual(CloudLayout.sessionFolderTitle(name: "", venue: "", number: nil), "Session 1")
     }
 
     func testMatchPathIsOneFolderPerMatch() {
@@ -36,11 +47,13 @@ final class CloudLayoutTests: XCTestCase {
                        "Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4")
     }
 
-    func testMissingPlayersAreNA() {
+    func testUntaggedPlayersAreNoBatterNoBowler() {
         XCTAssertEqual(CloudLayout.netClipName(batter: "Virat Kohli", bowler: nil, id: clipID),
-                       "Virat-Kohli_NA_1a2b3c4d.mp4")
-        XCTAssertEqual(CloudLayout.netClipName(batter: nil, bowler: nil, id: clipID), "NA_NA_1a2b3c4d.mp4")
-        XCTAssertEqual(CloudLayout.netClipName(batter: " / ", bowler: nil, id: clipID), "NA_NA_1a2b3c4d.mp4")
+                       "Virat-Kohli_No-Bowler_1a2b3c4d.mp4")
+        XCTAssertEqual(CloudLayout.netClipName(batter: nil, bowler: nil, id: clipID),
+                       "No-Batter_No-Bowler_1a2b3c4d.mp4")
+        XCTAssertEqual(CloudLayout.netClipName(batter: " / ", bowler: nil, id: clipID),
+                       "No-Batter_No-Bowler_1a2b3c4d.mp4")
     }
 
     func testNamesNeverContainTheSeparator() {

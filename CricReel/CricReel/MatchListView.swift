@@ -121,7 +121,7 @@ struct MatchListView: View {
         }
         ForEach(netSessions) { session in
             NavigationLink(value: session) {
-                NetSessionRow(session: session)
+                NetSessionRow(session: session, title: session.title(among: netSessions))
             }
         }
         .onDelete { offsets in

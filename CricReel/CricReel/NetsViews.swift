@@ -19,10 +19,12 @@ struct NetsCaptureRoute: Hashable {
 
 struct NetSessionRow: View {
     let session: NetSession
+    /// From `session.title(among:)`, so same-day sessions get their number.
+    let title: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(session.venue.isEmpty ? "Nets" : "Nets · \(session.venue)").font(.headline)
+            Text(title).font(.headline)
             HStack(spacing: 8) {
                 Text(session.isFinished ? "Done" : "Open")
                     .font(.caption2).bold()
@@ -49,6 +51,7 @@ struct NetSessionSetupView: View {
     var onCreated: (NetSession) -> Void
 
     @State private var venue = ""
+    @State private var name = ""
     @State private var squad: [UUID] = []
     @State private var tagsBowlers = false
     @State private var bowlers: [UUID] = []
@@ -61,7 +64,12 @@ struct NetSessionSetupView: View {
         NavigationStack {
             Form {
                 Section {
+                    TextField("Name (optional)", text: $name)
+                        .textInputAutocapitalization(.words)
                     TextField("Venue (optional)", text: $venue)
+                        .textInputAutocapitalization(.words)
+                } footer: {
+                    Text("Without a name the session is called by its date (\u{201C}11 Dec #2\u{201D} if there are several that day). Tap the title in the session to rename it.")
                 }
 
                 Section {
@@ -99,6 +107,7 @@ struct NetSessionSetupView: View {
                         Text("Choose later").tag(UUID?.none)
                         ForEach(squad, id: \.self) { Text(lookup.name($0)).tag(UUID?.some($0)) }
                     }
+                    .pickerStyle(.navigationLink)   // a scrolling list, not a long drop-down
                 } header: {
                     Text("Batting")
                 }
@@ -160,6 +169,7 @@ struct NetSessionSetupView: View {
 
     private func create() {
         let session = NetSession(venue: venue.trimmingCharacters(in: .whitespaces),
+                                 name: name.trimmingCharacters(in: .whitespaces),
                                  squadIDs: squad,
                                  tagsBowlers: tagsBowlers && !bowlers.isEmpty,
                                  bowlerIDs: tagsBowlers ? bowlers : [],
@@ -190,6 +200,8 @@ struct NetsCaptureView: View {
     @State private var calibrated = false
     @State private var stumpBox = StumpBox.load()
     @State private var showingSettings = false
+    @State private var editingSquad = false
+    @State private var pickingBatter = false
 
     private var lookup: PlayerLookup { PlayerLookup(players) }
 
@@ -211,6 +223,13 @@ struct NetsCaptureView: View {
                 Menu {
                     Button { showingSettings = true } label: { Label("Recording Settings", systemImage: "gearshape") }
                     Button { showingCalibration = true } label: { Label("Calibrate Stumps", systemImage: "viewfinder") }
+                    Button { editingSquad = true } label: { Label("Edit Squad", systemImage: "person.2") }
+                    Divider()
+                    Button {
+                        session.isFinished = true
+                        session.wantsTagging = true
+                        dismiss()
+                    } label: { Label("End & Tag Clips", systemImage: "person.crop.rectangle.stack") }
                     Button(role: .destructive) {
                         session.isFinished = true
                         dismiss()
@@ -219,7 +238,8 @@ struct NetsCaptureView: View {
             }
         }
         .onAppear {
-            rig.begin(telemetryKind: "nets", label: session.venue.isEmpty ? "Nets" : session.venue)
+            rig.begin(telemetryKind: "nets", label: session.displayName)
+            session.captureSettings = .current
             session.isFinished = false
             if !calibrated { showingCalibration = true }
             applyCaptureState()
@@ -229,9 +249,17 @@ struct NetsCaptureView: View {
         .onChange(of: isPaused) { _, _ in applyCaptureState() }
         .onChange(of: rig.writer.isCoolingDown) { _, _ in applyCaptureState() }
         .onChange(of: session.currentBatterID) { _, _ in applyCaptureState() }
+        .onChange(of: session.capturesWithoutBatter) { _, _ in applyCaptureState() }
         .onChange(of: showingCalibration) { _, _ in applyCaptureState() }
-        .onChange(of: showingSettings) { _, open in if !open { rig.applySettings() } }
+        .onChange(of: showingSettings) { _, open in
+            if !open {
+                rig.applySettings()
+                session.captureSettings = .current
+            }
+        }
         .sheet(isPresented: $showingSettings) { SettingsView() }
+        .sheet(isPresented: $editingSquad) { NetSquadEditor(session: session) }
+        .sheet(isPresented: $pickingBatter) { batterPicker }
     }
 
     private var calibrationView: some View {
@@ -274,22 +302,13 @@ struct NetsCaptureView: View {
             Image(systemName: "figure.cricket").font(.title3).foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Batting").font(.caption).foregroundStyle(.secondary)
-                Text(session.currentBatterID.map { lookup.name($0) } ?? "Choose batter")
+                Text(session.currentBatterID.map { lookup.name($0) }
+                     ?? (session.capturesWithoutBatter ? "No batter (tag later)" : "Choose batter"))
                     .font(.title3.bold())
                     .foregroundStyle(session.currentBatterID == nil ? .secondary : .primary)
             }
             Spacer()
-            Menu {
-                ForEach(session.squadIDs, id: \.self) { id in
-                    Button {
-                        session.currentBatterID = id
-                        Telemetry.shared.event("batter", lookup.name(id))
-                    } label: {
-                        if id == session.currentBatterID { Label(lookup.name(id), systemImage: "checkmark") }
-                        else { Text(lookup.name(id)) }
-                    }
-                }
-            } label: {
+            Button { pickingBatter = true } label: {
                 Label("Change", systemImage: "arrow.triangle.2.circlepath")
                     .font(.subheadline.weight(.semibold))
             }
@@ -297,6 +316,26 @@ struct NetsCaptureView: View {
         }
         .padding(12)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var batterPicker: some View {
+        PlayerPickerSheet(
+            title: "Batting", ids: session.squadIDs, lookup: lookup, selected: session.currentBatterID,
+            extras: [.init(label: "No batter (tag later)", systemImage: "person.fill.questionmark",
+                           isSelected: session.currentBatterID == nil && session.capturesWithoutBatter) {
+                session.currentBatterID = nil
+                session.capturesWithoutBatter = true
+                Telemetry.shared.event("batter", "none")
+            }],
+            footerExtras: [.init(label: "Edit Squad…", systemImage: "person.2", isSelected: false) {
+                // Open after this sheet has gone.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { editingSquad = true }
+            }]
+        ) { id in
+            session.currentBatterID = id
+            session.capturesWithoutBatter = false
+            Telemetry.shared.event("batter", lookup.name(id))
+        }
     }
 
     private var bowlerBar: some View {
@@ -380,7 +419,8 @@ struct NetsCaptureView: View {
     // MARK: Capture logic
 
     private var waitingFor: String? {
-        session.currentBatterID == nil ? "Choose the batter\nto start detection" : nil
+        session.currentBatterID == nil && !session.capturesWithoutBatter
+            ? "Choose the batter\nto start detection" : nil
     }
 
     private func applyCaptureState() {
@@ -392,7 +432,7 @@ struct NetsCaptureView: View {
     }
 
     private func handleClipSaved(_ note: Notification) {
-        guard let url = note.object as? URL, session.currentBatterID != nil else { return }
+        guard let url = note.object as? URL, waitingFor == nil else { return }
         let delivery = NetDelivery(sequence: (session.deliveries.map(\.sequence).max() ?? -1) + 1,
                                    batterID: session.currentBatterID,
                                    bowlerID: session.tagsBowlers ? session.currentBowlerID : nil,
@@ -423,9 +463,12 @@ struct NetsCaptureView: View {
 }
 
 enum NetsFormatting {
+    static let noBatter = "No batter"
+    static let noBowler = "No bowler"
+
     /// "Kohli ← Bumrah" or just "Kohli" in batter-only sessions.
     static func line(_ d: NetDelivery, lookup: PlayerLookup) -> String {
-        let batter = d.batterID.map { lookup.name($0) } ?? "—"
+        let batter = d.batterID.map { lookup.name($0) } ?? noBatter
         guard let b = d.bowlerID else { return batter }
         return "\(batter) ← \(lookup.name(b))"
     }

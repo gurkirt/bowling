@@ -9,6 +9,6 @@
 	     1234-abc.apps.googleusercontent.com. Set once by the developer (CricReel/README.md →
 	     Google Drive); users then only tap "Connect Google Drive". -->
 	<key>CricReelGoogleClientID</key>
-	<string></string>
+	<string>475022244386-9hoes9h9q89omaoq009nk12t3eur0j48.apps.googleusercontent.com</string>
 </dict>
 </plist>

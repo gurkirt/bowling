@@ -17,6 +17,10 @@
 		BFIL091 /* CloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF091 /* CloudSync.swift */; };
 		BFIL092 /* NetsTagSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF092 /* NetsTagSheet.swift */; };
 		BFIL093 /* CloudSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF093 /* CloudSettingsView.swift */; };
+		BFIL094 /* NetSquadEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF094 /* NetSquadEditor.swift */; };
+		BFIL095 /* NetsTagModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF095 /* NetsTagModeView.swift */; };
+		BFIL096 /* PlayerPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF096 /* PlayerPickerSheet.swift */; };
+		BFIL097 /* ClipZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF097 /* ClipZoom.swift */; };
 		BFIL088 /* BallFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF088 /* BallFilter.swift */; };
 		BFIL087 /* MatchSharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF087 /* MatchSharing.swift */; };
 		BFIL086 /* ScoringCorrections.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF086 /* ScoringCorrections.swift */; };
@@ -59,6 +63,8 @@
 		BFIL061 /* ClubRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF061 /* ClubRulesTests.swift */; };
 		BFIL062 /* VideoWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF062 /* VideoWriterTests.swift */; };
 		BFIL067 /* CloudLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF067 /* CloudLayoutTests.swift */; };
+		BFIL068 /* NetSquadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF068 /* NetSquadTests.swift */; };
+		BFIL069 /* ClipZoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF069 /* ClipZoomTests.swift */; };
 		BFIL065 /* BallFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF065 /* BallFilterTests.swift */; };
 		BFIL066 /* BallCorrectionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF066 /* BallCorrectionsTests.swift */; };
 		BFIL064 /* HighlightBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF064 /* HighlightBuilderTests.swift */; };
@@ -85,6 +91,10 @@
 		FREF091 /* CloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSync.swift; sourceTree = "<group>"; };
 		FREF092 /* NetsTagSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetsTagSheet.swift; sourceTree = "<group>"; };
 		FREF093 /* CloudSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSettingsView.swift; sourceTree = "<group>"; };
+		FREF094 /* NetSquadEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetSquadEditor.swift; sourceTree = "<group>"; };
+		FREF095 /* NetsTagModeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetsTagModeView.swift; sourceTree = "<group>"; };
+		FREF096 /* PlayerPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerPickerSheet.swift; sourceTree = "<group>"; };
+		FREF097 /* ClipZoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipZoom.swift; sourceTree = "<group>"; };
 		FREF088 /* BallFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallFilter.swift; sourceTree = "<group>"; };
 		FREF087 /* MatchSharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchSharing.swift; sourceTree = "<group>"; };
 		FREF086 /* ScoringCorrections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringCorrections.swift; sourceTree = "<group>"; };
@@ -127,6 +137,8 @@
 		FREF061 /* ClubRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubRulesTests.swift; sourceTree = "<group>"; };
 		FREF062 /* VideoWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoWriterTests.swift; sourceTree = "<group>"; };
 		FREF067 /* CloudLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLayoutTests.swift; sourceTree = "<group>"; };
+		FREF068 /* NetSquadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetSquadTests.swift; sourceTree = "<group>"; };
+		FREF069 /* ClipZoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipZoomTests.swift; sourceTree = "<group>"; };
 		FREF065 /* BallFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallFilterTests.swift; sourceTree = "<group>"; };
 		FREF066 /* BallCorrectionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallCorrectionsTests.swift; sourceTree = "<group>"; };
 		FREF064 /* HighlightBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightBuilderTests.swift; sourceTree = "<group>"; };
@@ -183,6 +195,10 @@
 				FREF091 /* CloudSync.swift */,
 				FREF092 /* NetsTagSheet.swift */,
 				FREF093 /* CloudSettingsView.swift */,
+				FREF094 /* NetSquadEditor.swift */,
+				FREF095 /* NetsTagModeView.swift */,
+				FREF096 /* PlayerPickerSheet.swift */,
+				FREF097 /* ClipZoom.swift */,
 				FREF088 /* BallFilter.swift */,
 				FREF087 /* MatchSharing.swift */,
 				FREF086 /* ScoringCorrections.swift */,
@@ -240,6 +256,8 @@
 				FREF061 /* ClubRulesTests.swift */,
 				FREF062 /* VideoWriterTests.swift */,
 				FREF067 /* CloudLayoutTests.swift */,
+				FREF068 /* NetSquadTests.swift */,
+				FREF069 /* ClipZoomTests.swift */,
 				FREF065 /* BallFilterTests.swift */,
 				FREF066 /* BallCorrectionsTests.swift */,
 				FREF064 /* HighlightBuilderTests.swift */,
@@ -358,6 +376,10 @@
 				BFIL091 /* CloudSync.swift in Sources */,
 				BFIL092 /* NetsTagSheet.swift in Sources */,
 				BFIL093 /* CloudSettingsView.swift in Sources */,
+				BFIL094 /* NetSquadEditor.swift in Sources */,
+				BFIL095 /* NetsTagModeView.swift in Sources */,
+				BFIL096 /* PlayerPickerSheet.swift in Sources */,
+				BFIL097 /* ClipZoom.swift in Sources */,
 				BFIL088 /* BallFilter.swift in Sources */,
 				BFIL087 /* MatchSharing.swift in Sources */,
 				BFIL086 /* ScoringCorrections.swift in Sources */,
@@ -404,6 +426,8 @@
 				BFIL061 /* ClubRulesTests.swift in Sources */,
 				BFIL062 /* VideoWriterTests.swift in Sources */,
 				BFIL067 /* CloudLayoutTests.swift in Sources */,
+				BFIL068 /* NetSquadTests.swift in Sources */,
+				BFIL069 /* ClipZoomTests.swift in Sources */,
 				BFIL065 /* BallFilterTests.swift in Sources */,
 				BFIL066 /* BallCorrectionsTests.swift in Sources */,
 				BFIL064 /* HighlightBuilderTests.swift in Sources */,

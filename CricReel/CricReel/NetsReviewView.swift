@@ -17,6 +17,7 @@ struct NetSessionView: View {
 
     @Environment(\.modelContext) private var context
     @Query(sort: \Player.name) private var players: [Player]
+    @Query private var allSessions: [NetSession]
 
     @State private var batterFilter: UUID?
     @State private var bowlerFilter: UUID?
@@ -26,6 +27,13 @@ struct NetSessionView: View {
     @State private var thumbnails: [String: UIImage] = [:]
     @State private var photoMessage: String?
     @State private var tagging: NetsTagRequest?
+    @State private var showingTagMode = false
+    @State private var editingSquad = false
+    @State private var sessionLink: URL?
+    @State private var pickingFilter: FilterRole?
+
+    enum FilterRole: String, Identifiable { case batter, bowler; var id: String { rawValue } }
+    @State private var copiedSessionLink = false
     @ObservedObject private var cloud = CloudSync.shared
 
     private var lookup: PlayerLookup { PlayerLookup(players) }
@@ -40,13 +48,32 @@ struct NetSessionView: View {
     var body: some View {
         List(selection: $selection) {
             Section {
-                NavigationLink(value: NetsCaptureRoute(session: session)) {
-                    Label(session.deliveries.isEmpty ? "Start Capture" : "Resume Capture",
-                          systemImage: "video.fill")
-                        .font(.headline)
+                // A new session still needs a way in; afterwards capture lives in the toolbar.
+                // Only on the session's own day: another day is a new session.
+                if session.deliveries.isEmpty && session.canResume {
+                    NavigationLink(value: NetsCaptureRoute(session: session)) {
+                        Label("Start Capture", systemImage: "video.fill").font(.headline)
+                    }
+                } else {
+                    Button { showingTagMode = true } label: {
+                        Label("Tag Clips", systemImage: "person.crop.rectangle.stack")
+                            .font(.headline)
+                    }
+                }
+                Button { editingSquad = true } label: {
+                    Label("Edit Squad (\(session.squadIDs.count))", systemImage: "person.2")
                 }
                 summaryRows
-                if cloud.isSignedIn { cloudRow }
+                if cloud.isSignedIn {
+                    cloudRow
+                    sessionLinkRow
+                } else if !session.deliveries.isEmpty {
+                    Button { Task { await cloud.signIn() } } label: {
+                        Label("Connect Google Drive to upload and share", systemImage: "icloud.slash")
+                            .font(.subheadline)
+                    }
+                    .disabled(!cloud.store.isConfigured)
+                }
             }
 
             Section {
@@ -67,9 +94,19 @@ struct NetSessionView: View {
             }
         }
         .environment(\.editMode, $editMode)
-        .navigationTitle(session.venue.isEmpty ? "Nets" : session.venue)
+        // Tap the title → Rename.
+        .navigationTitle(Binding(get: { session.title(among: allSessions) }, set: rename))
+        .toolbarTitleMenu { RenameButton() }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if !session.deliveries.isEmpty && session.canResume && !editMode.isEditing {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink(value: NetsCaptureRoute(session: session)) {
+                        Image(systemName: "video.fill")
+                    }
+                    .accessibilityLabel("Capture more")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button(editMode.isEditing ? "Done" : "Select") {
                     withAnimation {
@@ -114,33 +151,78 @@ struct NetSessionView: View {
         .sheet(item: $tagging, onDismiss: { selection.removeAll() }) { request in
             NetsTagSheet(session: session, deliveries: request.deliveries, title: request.title)
         }
+        .fullScreenCover(isPresented: $showingTagMode) { NetsTagModeView(session: session) }
+        .sheet(isPresented: $editingSquad) { NetSquadEditor(session: session) }
+        .onAppear {
+            // Back from capture via "End & Tag Clips".
+            if session.wantsTagging {
+                session.wantsTagging = false
+                if !session.deliveries.isEmpty { showingTagMode = true }
+            }
+        }
         .task(id: session.deliveries.count) { await loadThumbnails() }
+        .task(id: "\(cloud.isSignedIn)-\(cloud.isSyncing)") {
+            // Only once something of this session is in Drive (don't create empty folders).
+            guard cloud.isSignedIn, session.deliveries.contains(where: { $0.cloudFileID != nil }) else { return }
+            sessionLink = await cloud.sessionFolderLink(for: session)
+        }
     }
 
     // MARK: - Summary
 
     @ViewBuilder
     private var summaryRows: some View {
-        let byBatter = Dictionary(grouping: session.deliveries.compactMap(\.batterID), by: { $0 }).mapValues(\.count)
-        let byBowler = Dictionary(grouping: session.deliveries.compactMap(\.bowlerID), by: { $0 }).mapValues(\.count)
+        LabeledContent("Venue") {
+            TextField("Add venue", text: $session.venue)
+                .multilineTextAlignment(.trailing)
+                .textInputAutocapitalization(.words)
+        }
         LabeledContent("Date") { Text(session.date, format: .dateTime.day().month().year().hour().minute()) }
         LabeledContent("Deliveries", value: "\(session.deliveries.count)")
-        if !byBatter.isEmpty {
-            countsRow("Batters", byBatter)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Recording").font(.caption).foregroundStyle(.secondary)
+            if let c = session.captureSettings {
+                Text(c.summary).font(.subheadline).monospacedDigit()
+                Text(c.detail).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            } else {
+                Text("Not saved for this session (assumed \(CaptureSettings.assumed.summary))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
-        if !byBowler.isEmpty {
-            countsRow("Bowlers", byBowler)
+        if !session.deliveries.isEmpty {
+            countsRow("Batters", session.deliveries.map(\.batterID), none: NetsFormatting.noBatter,
+                      highlightNone: true)
+            // A batter-only session has no bowlers on purpose: not a tagging gap, so no orange.
+            countsRow("Bowlers", session.deliveries.map(\.bowlerID), none: NetsFormatting.noBowler,
+                      highlightNone: session.tagsBowlers)
         }
     }
 
-    private func countsRow(_ title: String, _ counts: [UUID: Int]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    /// "Amit 120 · Jayant 98 · No batter 64": players by count, then the untagged ones.
+    private func countsRow(_ title: String, _ ids: [UUID?], none: String, highlightNone: Bool) -> some View {
+        let counts = Dictionary(grouping: ids.compactMap { $0 }, by: { $0 }).mapValues(\.count)
+        let untagged = ids.filter { $0 == nil }.count
+        return VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(counts.sorted { $0.value > $1.value }
+            (Text(counts.sorted { $0.value > $1.value }
                     .map { "\(lookup.reel($0.key)) \($0.value)" }
                     .joined(separator: " · "))
+             + Text(untagged > 0 ? (counts.isEmpty ? "" : " · ") : "")
+             + Text(untagged > 0 ? "\(none) \(untagged)" : "")
+                .foregroundStyle(highlightNone ? Color.orange : Color.secondary))
                 .font(.subheadline).monospacedDigit()
         }
+    }
+
+    /// Title → Rename. The title shows "name · venue", so take the venue back off; text left
+    /// equal to the date default means "no name".
+    private func rename(_ text: String) {
+        var n = text.trimmingCharacters(in: .whitespaces)
+        let venue = session.venue.trimmingCharacters(in: .whitespaces)
+        if !venue.isEmpty, n.hasSuffix(" · \(venue)") { n = String(n.dropLast(venue.count + 3)) }
+        let defaultTitle = NetSessionNaming.title(name: "", venue: "", date: session.date,
+            number: NetSessionNaming.sameDayNumber(of: session.date, among: allSessions.map(\.date)))
+        session.name = n == defaultTitle ? "" : n
     }
 
     // MARK: - Filters
@@ -149,20 +231,29 @@ struct NetSessionView: View {
         let batters = orderedUnique(session.orderedDeliveries.compactMap(\.batterID))
         let bowlers = orderedUnique(session.orderedDeliveries.compactMap(\.bowlerID))
         return HStack {
-            filterMenu("Batter", ids: batters, selection: $batterFilter)
-            if !bowlers.isEmpty { filterMenu("Bowler", ids: bowlers, selection: $bowlerFilter) }
+            filterButton(.batter, selection: batterFilter)
+            if !bowlers.isEmpty { filterButton(.bowler, selection: bowlerFilter) }
             Spacer()
+        }
+        .sheet(item: $pickingFilter) { role in
+            let isBatter = role == .batter
+            PlayerPickerSheet(
+                title: isBatter ? "Filter by Batter" : "Filter by Bowler",
+                ids: isBatter ? batters : bowlers, lookup: lookup,
+                selected: isBatter ? batterFilter : bowlerFilter,
+                extras: [.init(label: isBatter ? "All batters" : "All bowlers", systemImage: "person.3",
+                               isSelected: (isBatter ? batterFilter : bowlerFilter) == nil) {
+                    if isBatter { batterFilter = nil } else { bowlerFilter = nil }
+                }]
+            ) { id in
+                if isBatter { batterFilter = id } else { bowlerFilter = id }
+            }
         }
     }
 
-    private func filterMenu(_ title: String, ids: [UUID], selection: Binding<UUID?>) -> some View {
-        Menu {
-            Button("All") { selection.wrappedValue = nil }
-            ForEach(ids, id: \.self) { id in
-                Button(lookup.name(id)) { selection.wrappedValue = id }
-            }
-        } label: {
-            Label(selection.wrappedValue.map { lookup.reel($0) } ?? "All \(title.lowercased())s",
+    private func filterButton(_ role: FilterRole, selection: UUID?) -> some View {
+        Button { pickingFilter = role } label: {
+            Label(selection.map { lookup.reel($0) } ?? (role == .batter ? "All batters" : "All bowlers"),
                   systemImage: "line.3.horizontal.decrease.circle")
                 .font(.subheadline)
         }
@@ -206,6 +297,10 @@ struct NetSessionView: View {
         .swipeActions(edge: .leading) {
             Button { tag([d]) } label: { Label("Tag", systemImage: "person.crop.circle.badge.checkmark") }
                 .tint(.indigo)
+            if let link = d.cloudLink.flatMap(URL.init(string:)) {
+                ShareLink(item: link) { Label("Link", systemImage: "link") }
+                    .tint(.blue)
+            }
         }
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) { delete([d]) } label: { Label("Delete", systemImage: "trash") }
@@ -217,8 +312,9 @@ struct NetSessionView: View {
                 tagging = NetsTagRequest(deliveries: rest, title: "From #\(d.sequence + 1) On")
             } label: { Label("Retag From This Ball On…", systemImage: "arrow.down.to.line") }
             if let link = d.cloudLink.flatMap(URL.init(string:)) {
+                ShareLink(item: link) { Label("Share Video Link", systemImage: "link") }
                 Button { UIPasteboard.general.url = link } label: {
-                    Label("Copy Cloud Link", systemImage: "link")
+                    Label("Copy Video Link", systemImage: "doc.on.doc")
                 }
             }
             if let f = d.clipFilename, ClipStore.clipExists(f) {
@@ -265,8 +361,9 @@ struct NetSessionView: View {
         }.count
         return HStack {
             Label {
-                if cloud.isSyncing, let p = cloud.progress {
-                    Text("Syncing \(p.done)/\(p.total)…")
+                if cloud.isSyncing && pending > 0 {
+                    // This session's own count, not the whole app's.
+                    Text("Uploading… \(pending) to go")
                 } else if pending + failed == 0 {
                     Text("All clips in \(cloud.store.providerName)")
                 } else {
@@ -286,6 +383,26 @@ struct NetSessionView: View {
         }
     }
 
+    /// Share the Drive folder with this session's clips (view-only for whoever gets it).
+    @ViewBuilder
+    private var sessionLinkRow: some View {
+        if let link = sessionLink {
+            HStack {
+                ShareLink(item: link) { Label("Share Session Link", systemImage: "link") }
+                Spacer()
+                Button(copiedSessionLink ? "Copied" : "Copy") {
+                    UIPasteboard.general.url = link
+                    copiedSessionLink = true
+                }
+                .font(.subheadline)
+                .buttonStyle(.borderless)
+            }
+        } else if !session.deliveries.isEmpty {
+            Label("Session link appears once clips are in Drive", systemImage: "link")
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
+    }
+
     // MARK: - Playback
 
     private var playlist: [ClipItem] {
@@ -296,7 +413,9 @@ struct NetSessionView: View {
     }
 
     private func clipItem(_ d: NetDelivery, filename: String) -> ClipItem {
-        ClipItem(filename: filename, info: nil, caption: "#\(d.sequence + 1)  \(NetsFormatting.line(d, lookup: lookup))")
+        ClipItem(filename: filename, info: nil, caption: "#\(d.sequence + 1)  \(NetsFormatting.line(d, lookup: lookup))",
+                 link: d.cloudLink.flatMap(URL.init(string:)),
+                 preTrigger: session.captureSettings?.preTrigger)
     }
 
     // MARK: - Actions

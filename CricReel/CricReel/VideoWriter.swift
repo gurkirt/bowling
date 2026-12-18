@@ -71,6 +71,8 @@ class VideoWriter: ObservableObject {
     private var lastFrameTime: CMTime?
     private var clipID = 0
     private var clipStartTime: CMTime = .zero   // first frame of the clip → PTS 0
+    /// Seconds from the clip start to the trigger (saved with the clip for ClipZoom).
+    private var clipTriggerOffset: Double = 0
     private var clipEndTime: CMTime = .zero     // frames at or after this aren't in the clip
     private var drainScheduled = false
     private var stats = ClipStats()
@@ -144,6 +146,8 @@ class VideoWriter: ObservableObject {
             self.clipID &+= 1
             self.state = .preparing
             self.clipStartTime = first.timestamp
+            // The trigger is the newest buffered frame: its offset is where the bowler releases.
+            self.clipTriggerOffset = CMTimeSubtract(last.timestamp, first.timestamp).seconds
             self.clipEndTime = CMTimeAdd(last.timestamp,
                                          CMTime(seconds: self.config.postTriggerDuration, preferredTimescale: 600))
             self.pending = self.ring
@@ -466,12 +470,18 @@ class VideoWriter: ObservableObject {
                 let cooldown = self.config.cooldownDuration
                 self.cooldownEndTime = Date().addingTimeInterval(cooldown)
                 Telemetry.shared.event(err == nil ? "clip_saved" : "clip_failed", detail)
+                let triggerOffset = self.clipTriggerOffset
                 print("\(err == nil ? "✅" : "❌") [CricReel] clip \(id) \(outURL.lastPathComponent): \(detail)")
                 DispatchQueue.main.async {
                     if let err {
                         self.lastError = err.localizedDescription
                     } else {
                         self.lastSavedURL = outURL
+                        // For "follow the ball" playback (ClipZoom).
+                        MainActor.assumeIsolated {
+                            ClipMeta(triggerTime: triggerOffset, stumpBox: StumpBox.load(),
+                                     capture: .current).save(forClip: outURL)
+                        }
                         NotificationCenter.default.post(name: .newClipSaved, object: outURL)
                     }
                     self.beginCooldownUI(duration: cooldown)

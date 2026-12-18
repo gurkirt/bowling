@@ -272,6 +272,11 @@ struct ClipItem: Identifiable {
     let info: OverlayInfo?
     /// Plain caption shown when there's no match overlay (nets: "#3  Kohli ← Bumrah").
     var caption: String? = nil
+    /// View-only Drive link to the clip, once uploaded.
+    var link: URL? = nil
+    /// The session's pre-trigger length, for zooming clips recorded before it was saved
+    /// with each clip.
+    var preTrigger: Double? = nil
     var id: String { filename }
 }
 
@@ -283,7 +288,8 @@ final class LoopingPlayer: ObservableObject {
     @Published private(set) var loopCount = 0
     private var endObserver: NSObjectProtocol?
 
-    func start(url: URL) {
+    /// Play `url` looping; with `zoom`, follow the ball (ClipZoom) — the file is untouched.
+    func start(url: URL, zoom: Bool = SettingsStore.shared.followBallZoom, preTrigger: Double? = nil) {
         // Called again when swiping between clips — drop the previous item's observer.
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         // Play clip sound even with the ring/silent switch off (capture is never running
@@ -291,6 +297,15 @@ final class LoopingPlayer: ObservableObject {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         let playerItem = AVPlayerItem(url: url)
         player.replaceCurrentItem(with: playerItem)
+        if zoom {
+            Task { @MainActor in
+                let meta = ClipMeta.load(forClip: url, preTrigger: preTrigger)
+                if let composition = await ClipZoom.composition(for: playerItem.asset, meta: meta,
+                                                                config: .current) {
+                    playerItem.videoComposition = composition
+                }
+            }
+        }
         player.actionAtItemEnd = .none
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime, object: playerItem, queue: .main) { [weak self] _ in
@@ -321,6 +336,7 @@ struct ClipPlayerView: View {
     @StateObject private var controller = LoopingPlayer()
     @State private var isPreparingShare = false
     @State private var shareURL: PlayableURL?
+    @ObservedObject private var settings = SettingsStore.shared
 
     private let speeds: [Float] = [1.0, 0.5, 0.25]
 
@@ -385,6 +401,22 @@ struct ClipPlayerView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        settings.followBallZoom.toggle()
+                        controller.start(url: ClipStore.url(forClip: item.filename), zoom: settings.followBallZoom,
+                                         preTrigger: item.preTrigger)
+                    } label: {
+                        Image(systemName: settings.followBallZoom ? "plus.magnifyingglass" : "rectangle.dashed")
+                    }
+                    .accessibilityLabel(settings.followBallZoom ? "Follow the ball: on" : "Follow the ball: off")
+                }
+                if let link = item.link {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ShareLink(item: link) { Image(systemName: "link") }
+                            .accessibilityLabel("Share Drive link")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { Task { await prepareShare() } } label: {
                         if isPreparingShare { ProgressView() }
                         else { Image(systemName: "square.and.arrow.up") }
@@ -393,7 +425,7 @@ struct ClipPlayerView: View {
                 }
             }
             .sheet(item: $shareURL) { ShareSheet(url: $0.url) }
-            .onAppear { controller.start(url: ClipStore.url(forClip: item.filename)) }
+            .onAppear { controller.start(url: ClipStore.url(forClip: item.filename), preTrigger: item.preTrigger) }
             .onDisappear { controller.stop() }
         }
     }
@@ -403,7 +435,7 @@ struct ClipPlayerView: View {
         let next = index + delta
         guard items.indices.contains(next) else { return }
         withAnimation(.easeInOut(duration: 0.15)) { index = next }
-        controller.start(url: ClipStore.url(forClip: items[next].filename))
+        controller.start(url: ClipStore.url(forClip: items[next].filename), preTrigger: items[next].preTrigger)
     }
 
     /// Navigation pill: tappable chevrons (previous/next ball) around the position.
@@ -442,8 +474,15 @@ struct ClipPlayerView: View {
 
     private func prepareShare() async {
         guard let info = item.info else {
-            // Nets clips have no caption to burn in — share the file as recorded.
-            shareURL = PlayableURL(url: ClipStore.url(forClip: item.filename))
+            // Nets clips have no caption to burn in — share as recorded, or zoomed as watched.
+            let url = ClipStore.url(forClip: item.filename)
+            if settings.followBallZoom {
+                isPreparingShare = true
+                shareURL = PlayableURL(url: await ClipZoom.export(url, preTrigger: item.preTrigger) ?? url)
+                isPreparingShare = false
+            } else {
+                shareURL = PlayableURL(url: url)
+            }
             return
         }
         isPreparingShare = true

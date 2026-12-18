@@ -50,6 +50,13 @@ final class SettingsStore: ObservableObject {
 
     /// Save every finished highlight reel to the Photos library.
     @Published var autoSaveReelsToPhotos: Bool { didSet { persist() } }
+    /// Replays zoom in on the bowler, then follow to the batter (ClipZoom).
+    @Published var followBallZoom: Bool { didSet { persist() } }
+    /// Replay zoom on the bowler at release, and on the batter after (× of the frame).
+    @Published var zoomBowler: Double { didSet { persist() } }
+    @Published var zoomBatter: Double { didSet { persist() } }
+    /// Seconds before release the zoom starts (the move to the batter takes as long again).
+    @Published var zoomLead: Double { didSet { persist() } }
     /// Dev mode: log battery/thermal/CPU during Score Live and Nets (Settings → Developer).
     @Published var recordTelemetry: Bool { didSet { persist() } }
 
@@ -87,6 +94,10 @@ final class SettingsStore: ObservableObject {
         requiredActionCount = d.object(forKey: "req") as? Int ?? 4
         overlayRevealDelay = d.object(forKey: "overlayDelay") as? Double ?? 1.0
         autoSaveReelsToPhotos = d.object(forKey: "autoSaveReels") as? Bool ?? false
+        followBallZoom = d.object(forKey: "followBallZoom") as? Bool ?? true
+        zoomBowler = d.object(forKey: "zoomBowler") as? Double ?? 1.4
+        zoomBatter = d.object(forKey: "zoomBatter") as? Double ?? 3.0
+        zoomLead = d.object(forKey: "zoomLead") as? Double ?? 0.5
         recordTelemetry = d.object(forKey: "telemetry") as? Bool ?? true
         cloudClientID = d.string(forKey: "cloudClientID") ?? ""
         cloudAutoSync = d.object(forKey: "cloudAutoSync") as? Bool ?? true
@@ -106,6 +117,10 @@ final class SettingsStore: ObservableObject {
         d.set(requiredActionCount, forKey: "req")
         d.set(overlayRevealDelay, forKey: "overlayDelay")
         d.set(autoSaveReelsToPhotos, forKey: "autoSaveReels")
+        d.set(followBallZoom, forKey: "followBallZoom")
+        d.set(zoomBowler, forKey: "zoomBowler")
+        d.set(zoomBatter, forKey: "zoomBatter")
+        d.set(zoomLead, forKey: "zoomLead")
         d.set(recordTelemetry, forKey: "telemetry")
         d.set(cloudClientID, forKey: "cloudClientID")
         d.set(cloudAutoSync, forKey: "cloudAutoSync")
@@ -132,4 +147,52 @@ final class SettingsStore: ObservableObject {
             postTriggerDuration: postTriggerDuration,
             cooldownDuration: cooldownDuration)
     }
+}
+
+/// The recording and detection settings a session (and each clip) was captured with, so
+/// replays and later analysis know them even after the settings change.
+struct CaptureSettings: Codable, Equatable {
+    var resolution: String
+    var frameRate: String
+    var preTrigger: Double
+    var postTrigger: Double
+    var cooldown: Double
+    var recordAudio: Bool
+    var scoreThreshold: Double
+    var windowSize: Int
+    var requiredActionCount: Int
+    var model: String
+
+    /// What sessions recorded before settings were saved are assumed to have used.
+    static let assumed = CaptureSettings(resolution: VideoResolution.hd1080.rawValue,
+                                         frameRate: FrameRateOption.fps30.rawValue,
+                                         preTrigger: 1.0, postTrigger: 2.0, cooldown: 2.0, recordAudio: true,
+                                         scoreThreshold: 0.4, windowSize: 8, requiredActionCount: 4,
+                                         model: "unknown")
+
+    @MainActor static var current: CaptureSettings {
+        let s = SettingsStore.shared
+        return CaptureSettings(resolution: s.resolution.rawValue, frameRate: s.frameRate.rawValue,
+                               preTrigger: s.preTriggerDuration, postTrigger: s.postTriggerDuration,
+                               cooldown: s.cooldownDuration, recordAudio: s.recordAudio,
+                               scoreThreshold: s.scoreThreshold, windowSize: s.windowSize,
+                               requiredActionCount: s.requiredActionCount, model: "fastvit_sa12_s04")
+    }
+
+    /// "1080p HD · 30 fps · 1.0 s before + 3.5 s after"
+    var summary: String {
+        String(format: "%@ · %@ · %.1f s before + %.1f s after", resolution, frameRate, preTrigger, postTrigger)
+    }
+
+    /// "Detection 0.40 · 4 of 8 frames · cooldown 2 s · sound on"
+    var detail: String {
+        String(format: "Detection %.2f · %d of %d frames · cooldown %.0f s · sound %@",
+               scoreThreshold, requiredActionCount, windowSize, cooldown, recordAudio ? "on" : "off")
+    }
+
+    static func decode(_ data: Data?) -> CaptureSettings? {
+        data.flatMap { try? JSONDecoder().decode(CaptureSettings.self, from: $0) }
+    }
+
+    var encoded: Data? { try? JSONEncoder().encode(self) }
 }

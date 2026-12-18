@@ -106,6 +106,12 @@ Status: implemented, not yet built or run on a device (written without Xcode).
 - [x] L4 (M) `CloudSync`: uploads after capture, renames on re-tag / player rename, re-uploads
   match data when it changes, trashes deleted clips / sessions / matches and clips of undone
   balls; Wi‑Fi only option; per-clip status in nets sessions.
+- [x] L6 (M) Tag mode (`NetsTagModeView.swift`): batters left, clip in the middle (swipe
+  up/down = next/previous), bowlers right; "No batter" / "No bowler" always offered;
+  untagged-only filter, auto-next, slow motion. "End & Tag Clips" from the capture menu.
+- [x] L7 (S) Edit the squad any time (`NetSquadEditor.swift`): add, replace (tags move to the
+  new player), remove (tags become none), choose who bowls. Capture can run with
+  "No batter (tag later)". Drive names use No-Batter / No-Bowler.
 - [ ] L5 Developer: create the Google client ID once (README → Google Drive) and put it in
   Info.plist. Then verify on device: connect, upload, re-tag → rename, match folder contents,
   view link opens signed out.

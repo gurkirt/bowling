@@ -209,6 +209,19 @@ final class GoogleDriveStore: NSObject, CloudStore {
         return created.item
     }
 
+    func findFile(nameContains text: String, parentID: String?) async throws -> CloudItem? {
+        let safe = text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'")
+        var q = "name contains '\(safe)' and mimeType!='\(Self.folderMime)' and trashed=false"
+        if let parentID { q += " and '\(parentID)' in parents" }
+        let list: FileList = try await json("GET", Self.api.appending(path: "files").appending(queryItems: [
+            .init(name: "q", value: q),
+            .init(name: "fields", value: "files(\(Self.fileFields))"),
+            .init(name: "spaces", value: "drive"),
+            .init(name: "pageSize", value: "10"),
+        ]))
+        return list.files.first?.item
+    }
+
     func uploadFile(at url: URL, name: String, mimeType: String, parentID: String) async throws -> CloudItem {
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue ?? 0
         let location = try await startUpload(name: name, mimeType: mimeType, size: size, parentID: parentID)
@@ -251,6 +264,18 @@ final class GoogleDriveStore: NSObject, CloudStore {
     func rename(id: String, to name: String) async throws {
         try await call("PATCH", Self.api.appending(path: "files/\(id)")
             .appending(queryItems: [.init(name: "fields", value: "id")]), body: ["name": name])
+    }
+
+    func move(id: String, toFolder folderID: String) async throws {
+        struct Parents: Decodable { let parents: [String]? }
+        let current: Parents = try await json("GET", Self.api.appending(path: "files/\(id)")
+            .appending(queryItems: [.init(name: "fields", value: "parents")]))
+        let old = (current.parents ?? []).filter { $0 != folderID }
+        guard !old.isEmpty || !(current.parents ?? []).contains(folderID) else { return }
+        var query: [URLQueryItem] = [.init(name: "fields", value: "id")]
+        if !(current.parents ?? []).contains(folderID) { query.append(.init(name: "addParents", value: folderID)) }
+        if !old.isEmpty { query.append(.init(name: "removeParents", value: old.joined(separator: ","))) }
+        try await call("PATCH", Self.api.appending(path: "files/\(id)").appending(queryItems: query), body: [:])
     }
 
     /// Opens a resumable upload session with the file's metadata; returns where to PUT the bytes.

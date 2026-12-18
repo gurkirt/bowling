@@ -31,15 +31,22 @@ enum ClipCloudStatus: Equatable {
 
 /// A record with a clip that is copied to the cloud (nets and match deliveries).
 protocol CloudClip: PersistentModel {
+    /// Unique part of the clip's cloud name ("1a2b3c4d"), to find it again.
+    var cloudKey: String { get }
     var clipFilename: String? { get }
     var cloudFileID: String? { get set }
     var cloudFileName: String? { get set }
+    var cloudFolderKey: String? { get set }
     var cloudLink: String? { get set }
     var cloudError: String? { get set }
 }
 
-extension NetDelivery: CloudClip {}
-extension Delivery: CloudClip {}
+extension NetDelivery: CloudClip {
+    var cloudKey: String { CloudLayout.shortID(id) }
+}
+extension Delivery: CloudClip {
+    var cloudKey: String { CloudLayout.shortID(id) }
+}
 
 @MainActor
 final class CloudSync: ObservableObject {
@@ -50,6 +57,8 @@ final class CloudSync: ObservableObject {
     @Published private(set) var isSignedIn = false
     @Published private(set) var accountName: String?
     @Published private(set) var isSyncing = false
+    /// Clips in Drive out of all clips, while a sync runs (counts every clip, so an
+    /// interrupted sync carries on from where it was instead of looking like it restarted).
     @Published private(set) var progress: (done: Int, total: Int)?
     /// Clips still to upload / rename.
     @Published private(set) var pendingCount = 0
@@ -81,12 +90,20 @@ final class CloudSync: ObservableObject {
     private static let foldersKey = "cloudFolders"
     private static let deletesKey = "cloudPendingDeletes"
     private static let rootLinkKey = "cloudRootLink"
+    private static let installedKey = "cloudInstalled"
 
     private init() {
         store = GoogleDriveStore(clientID: { SettingsStore.shared.effectiveCloudClientID })
         folders = Self.load(key: Self.foldersKey) ?? [:]
         pendingDeletes = Self.load(key: Self.deletesKey) ?? []
         rootLink = UserDefaults.standard.string(forKey: Self.rootLinkKey).flatMap(URL.init(string:))
+        // The Drive sign-in lives in the Keychain, which iOS keeps when the app is deleted.
+        // A fresh install (UserDefaults wiped) must not come up connected and start
+        // syncing on its own: drop the leftover sign-in once.
+        if !UserDefaults.standard.bool(forKey: Self.installedKey) {
+            if store.isSignedIn { store.signOut() }
+            UserDefaults.standard.set(true, forKey: Self.installedKey)
+        }
         refreshAccount()
     }
 
@@ -178,7 +195,23 @@ final class CloudSync: ObservableObject {
         guard isSignedIn else { return .off }
         if let e = d.cloudError { return .failed(e) }
         guard d.cloudFileID != nil else { return .pending }
-        return d.cloudFileName == netClipName(d, name: lookup.fullName) ? .synced : .pending
+        let inPlace = d.cloudFolderKey == d.session.map { sessionFolderKey($0) }
+        return inPlace && d.cloudFileName == netClipName(d, name: lookup.fullName) ? .synced : .pending
+    }
+
+    /// View link of a nets session's own Drive folder, looked up or created on demand.
+    /// Anyone with it can watch that session's clips, not edit them.
+    func sessionFolderLink(for session: NetSession) async -> URL? {
+        guard isSignedIn, let context = container?.mainContext else { return nil }
+        let path = netsPath(session, all: allSessions(context))
+        guard let key = path.last?.key else { return nil }
+        if let link = folders[key]?.link.flatMap(URL.init(string:)) { return link }
+        do {
+            try await withFolderRetry { _ = try await self.folderID(for: path) }
+        } catch {
+            lastError = error.localizedDescription
+        }
+        return folders[key]?.link.flatMap(URL.init(string:))
     }
 
     func refreshPendingCount() {
@@ -212,7 +245,9 @@ final class CloudSync: ObservableObject {
             try await syncMatchData(context)
 
             let jobs = clipJobs(context)
-            progress = (0, jobs.count)
+            let total = clipCount(context)
+            let already = max(0, total - jobs.count)
+            progress = (already, total)
             for (i, job) in jobs.enumerated() {
                 if Task.isCancelled || isCapturing { break }
                 guard isAlive(job.clip) else { continue }
@@ -228,7 +263,7 @@ final class CloudSync: ObservableObject {
                 } catch {
                     if isAlive(job.clip) { job.clip.cloudError = error.localizedDescription }
                 }
-                progress = (i + 1, jobs.count)
+                progress = (already + i + 1, total)
                 try? context.save()
             }
             removeOrphanMatchClips(context)
@@ -267,9 +302,18 @@ final class CloudSync: ObservableObject {
     private struct ClipJob {
         let clip: any CloudClip
         let path: [CloudFolder]
+        var folderKey: String { path.last?.key ?? "" }
         let name: String
         /// Match the clip belongs to, to remember what was uploaded for it.
         let match: Match?
+    }
+
+    /// Every clip that exists on the phone or in Drive (nets and match balls).
+    private func clipCount(_ context: ModelContext) -> Int {
+        let nets = (try? context.fetch(FetchDescriptor<NetDelivery>())) ?? []
+        let balls = (try? context.fetch(FetchDescriptor<Delivery>())) ?? []
+        return nets.filter { $0.cloudFileID != nil || ClipStore.clipExists($0.clipFilename) }.count
+            + balls.filter { $0.clipFilename != nil && ($0.cloudFileID != nil || ClipStore.clipExists($0.clipFilename)) }.count
     }
 
     /// Clips that need an upload or a rename, oldest first.
@@ -277,10 +321,12 @@ final class CloudSync: ObservableObject {
         let names = playerNames(context)
         var jobs: [ClipJob] = []
 
-        let nets = (try? context.fetch(FetchDescriptor<NetDelivery>(sortBy: [SortDescriptor(\.timestamp)]))) ?? []
-        for d in nets {
-            jobs.append(ClipJob(clip: d, path: CloudLayout.netsPath(date: d.session?.date ?? d.timestamp),
-                                name: netClipName(d, name: { names[$0] }), match: nil))
+        let sessions = allSessions(context)
+        for session in sessions.sorted(by: { $0.date < $1.date }) {
+            let path = netsPath(session, all: sessions)
+            for d in session.orderedDeliveries {
+                jobs.append(ClipJob(clip: d, path: path, name: netClipName(d, name: { names[$0] }), match: nil))
+            }
         }
 
         let matches = (try? context.fetch(FetchDescriptor<Match>(sortBy: [SortDescriptor(\.date)]))) ?? []
@@ -295,7 +341,7 @@ final class CloudSync: ObservableObject {
         }
         return jobs.filter { job in
             if job.clip.cloudFileID == nil { return ClipStore.clipExists(job.clip.clipFilename) }
-            return job.clip.cloudFileName != job.name
+            return job.clip.cloudFileName != job.name || job.clip.cloudFolderKey != job.folderKey
         }
     }
 
@@ -303,8 +349,15 @@ final class CloudSync: ObservableObject {
         let clip = job.clip
         if let fileID = clip.cloudFileID {
             do {
-                try await store.rename(id: fileID, to: job.name)
-                if isAlive(clip) { clip.cloudFileName = job.name }
+                if clip.cloudFolderKey != job.folderKey {
+                    try await store.move(id: fileID, toFolder: try await folderID(for: job.path))
+                    guard isAlive(clip) else { return }
+                    clip.cloudFolderKey = job.folderKey
+                }
+                if clip.cloudFileName != job.name {
+                    try await store.rename(id: fileID, to: job.name)
+                    if isAlive(clip) { clip.cloudFileName = job.name }
+                }
                 return
             } catch CloudError.notFound {
                 // Deleted in the cloud: upload it again below.
@@ -314,6 +367,21 @@ final class CloudSync: ObservableObject {
                 clip.cloudLink = nil
             }
         }
+        // Already in Drive from an earlier sync whose record was lost: adopt it.
+        if let existing = try await store.findFile(nameContains: clip.cloudKey, parentID: nil) {
+            guard isAlive(clip) else { return }
+            if existing.name != job.name { try await store.rename(id: existing.id, to: job.name) }
+            try await store.move(id: existing.id, toFolder: try await folderID(for: job.path))
+            guard isAlive(clip) else { return }
+            clip.cloudFileID = existing.id
+            clip.cloudFileName = job.name
+            clip.cloudFolderKey = job.folderKey
+            clip.cloudLink = existing.webLink?.absoluteString
+            if let m = job.match, !(m.cloudClipFileIDs ?? []).contains(existing.id) {
+                m.cloudClipFileIDs = (m.cloudClipFileIDs ?? []) + [existing.id]
+            }
+            return
+        }
         guard let f = clip.clipFilename, ClipStore.clipExists(f) else { throw CloudError.missingLocalFile }
         let parent = try await folderID(for: job.path)
         let item = try await store.uploadFile(at: ClipStore.url(forClip: f), name: job.name,
@@ -322,6 +390,7 @@ final class CloudSync: ObservableObject {
         guard isAlive(clip) else { try? await store.deleteItem(id: item.id); return }
         clip.cloudFileID = item.id
         clip.cloudFileName = job.name
+        clip.cloudFolderKey = job.folderKey
         clip.cloudLink = item.webLink?.absoluteString
         if let m = job.match {
             m.cloudClipFileIDs = (m.cloudClipFileIDs ?? []) + [item.id]
@@ -380,6 +449,14 @@ final class CloudSync: ObservableObject {
             }
         }
         let parent = try await folderID(for: matchPath(m))
+        // Already there from a sync whose record was lost: update it instead of adding another.
+        if let existing = try await store.findFile(nameContains: name, parentID: parent), existing.name == name {
+            try await store.updateData(id: existing.id, data: data, mimeType: mime)
+            guard isAlive(m) else { return }
+            m[keyPath: fileID] = existing.id
+            m[keyPath: hash] = digest
+            return
+        }
         let item = try await store.uploadData(data, name: name, mimeType: mime, parentID: parent)
         guard isAlive(m) else { try? await store.deleteItem(id: item.id); return }
         m[keyPath: fileID] = item.id
@@ -425,6 +502,19 @@ final class CloudSync: ObservableObject {
         CloudLayout.matchClipName(innings: innings.order, over: d.overNumber, ball: d.ballInOver,
                                   batter: names[d.strikerID], bowler: names[d.bowlerID], id: d.id)
     }
+
+    private func allSessions(_ context: ModelContext) -> [NetSession] {
+        (try? context.fetch(FetchDescriptor<NetSession>())) ?? []
+    }
+
+    private func netsPath(_ s: NetSession, all: [NetSession]) -> [CloudFolder] {
+        let number = NetSessionNaming.sameDayNumber(of: s.date, among: all.map(\.date))
+        return CloudLayout.netsPath(sessionID: s.id, date: s.date,
+                                    sessionTitle: CloudLayout.sessionFolderTitle(name: s.name, venue: s.venue,
+                                                                                 number: number))
+    }
+
+    private func sessionFolderKey(_ s: NetSession) -> String { "nets-session-\(s.id.uuidString)" }
 
     private func matchPath(_ m: Match) -> [CloudFolder] {
         CloudLayout.matchPath(id: m.id, date: m.date, teamA: m.teamAName, teamB: m.teamBName)

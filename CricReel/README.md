@@ -53,11 +53,13 @@ CricReel/                                   share link: anyone with it can view
       1-3.2_Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4    innings-over.ball_batter_bowler_id
   Nets/
     2026-12-09/
-      Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4          batter_bowler_id ("NA" if not tagged)
+      Evening nets · Zurich/                one folder per session ("Session 2" if unnamed)
+        Virat-Kohli_Jasprit-Bumrah_1a2b3c4d.mp4        batter_bowler_id (No-Batter / No-Bowler if untagged)
 ```
 
-- The signed-in account owns everything (read & write). *Share View Link* gives a link
-  anyone can watch from, without being able to change or delete anything.
+- The signed-in account owns everything (read & write). Links are view-only: *Share View
+  Link* (Settings) for everything, *Share Session Link* in a nets session for that session's
+  folder, *Share Video Link* on a clip (long-press or swipe right) for one video.
 - Uploads start when you leave the camera screen (Wi‑Fi only by default).
 - Changing a clip's batter/bowler, or renaming a player, renames the file in Drive.
 - Deleting a clip, a nets session or a match on the phone moves its Drive copy to the

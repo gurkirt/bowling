@@ -242,6 +242,13 @@ final class Match {
 
     @Relationship(deleteRule: .cascade, inverse: \Innings.match) var innings: [Innings]
 
+    /// Recording settings the match was captured with (`CaptureSettings`, JSON).
+    var captureSettingsData: Data?
+    var captureSettings: CaptureSettings? {
+        get { CaptureSettings.decode(captureSettingsData) }
+        set { captureSettingsData = newValue?.encoded }
+    }
+
     // Cloud copy (see CloudSync): CricReel/Matches/<date> <A> v <B>/
     var cloudDataFileID: String?
     var cloudDataHash: String?
@@ -407,6 +414,7 @@ final class Delivery {
     // Cloud copy of the clip (see CloudSync), as for nets clips.
     var cloudFileID: String?
     var cloudFileName: String?
+    var cloudFolderKey: String?
     var cloudLink: String?
     var cloudError: String?
 

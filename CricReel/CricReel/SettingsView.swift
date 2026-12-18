@@ -59,6 +59,20 @@ struct SettingsView: View {
                     Toggle("Save reels to Photos", isOn: $settings.autoSaveReelsToPhotos)
                 }
 
+                Section {
+                    Toggle("Follow the ball in replays", isOn: $settings.followBallZoom)
+                    if settings.followBallZoom {
+                        stepperRow("Bowler zoom", value: $settings.zoomBowler, range: 1...2.5, step: 0.1, unit: "×")
+                        stepperRow("Batter zoom", value: $settings.zoomBatter, range: 1.5...5, step: 0.5, unit: "×")
+                        stepperRow("Starts before release", value: $settings.zoomLead,
+                                   range: 0.2...1, step: 0.1, unit: "s")
+                    }
+                } header: {
+                    Text("Replay zoom")
+                } footer: {
+                    Text("While watching, replays zoom in on the bowler as the ball is released, then follow it to the batter. Clips are always recorded full frame; the zoom is only applied when you watch or share.")
+                }
+
                 Section(header: Text("Detection"),
                         footer: Text("Higher threshold and required-frame count reduce false triggers but may miss deliveries.")) {
                     HStack {

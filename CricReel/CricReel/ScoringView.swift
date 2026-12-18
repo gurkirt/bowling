@@ -96,7 +96,12 @@ struct ScoringView: View {
         .onChange(of: rig.writer.isCoolingDown) { _, _ in applyCaptureState() }
         .onChange(of: isManuallyPaused) { _, _ in applyCaptureState() }
         .onChange(of: showingCalibration) { _, _ in applyCaptureState() }
-        .onChange(of: showingSettings) { _, open in if !open { rig.applySettings() } }
+        .onChange(of: showingSettings) { _, open in
+            if !open {
+                rig.applySettings()
+                match.captureSettings = .current
+            }
+        }
         .sheet(isPresented: $showingSettings) { SettingsView() }
         .sheet(isPresented: $showingBowlerPicker) { bowlerPickerSheet }
         .sheet(isPresented: $showingRetire) { retireSheet }
@@ -437,6 +442,7 @@ struct ScoringView: View {
 
     private func setup() {
         rig.begin(telemetryKind: "match", label: "\(match.teamAName) v \(match.teamBName)")
+        match.captureSettings = .current
         if let innings {
             let s = MatchScoring.state(for: innings, in: match)
             if s.ballsThisOver > 0 { selectedBowlerID = currentOverBowlerID(innings) }
