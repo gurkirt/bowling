@@ -230,6 +230,11 @@ final class VideoWriterTests: XCTestCase {
         XCTAssertEqual(audioRange.duration.seconds, videoRange.duration.seconds, accuracy: 0.1)
         XCTAssertEqual(audioTrack.formatDescriptions.count, 1)
 
+        // Saved compressed as HEVC (H.265), not the old H.264.
+        let videoTrack = try XCTUnwrap(asset.tracks(withMediaType: .video).first)
+        let videoFormat = try XCTUnwrap(videoTrack.formatDescriptions.first.map { $0 as! CMFormatDescription })
+        XCTAssertEqual(CMFormatDescriptionGetMediaSubType(videoFormat), kCMVideoCodecType_HEVC)
+
         // …and the sound survives into a reel (with silent title cards around it).
         let reelURL = FileManager.default.temporaryDirectory.appendingPathComponent("reel_\(UUID().uuidString).mp4")
         savedURLs.append(reelURL)

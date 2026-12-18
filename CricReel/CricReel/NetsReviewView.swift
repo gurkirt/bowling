@@ -598,7 +598,9 @@ struct NetSessionInfoSheet: View {
                 }
                 Section {
                     if let c = session.captureSettings {
-                        LabeledContent("Video", value: "\(c.resolution) · \(c.frameRate)")
+                        LabeledContent("Video", value: "\(c.resolution) · \(c.frameRate)"
+                                       + (c.quality.map { " · \($0)" } ?? " · H.264"))
+                        LabeledContent("Shutter", value: c.shutter ?? "Auto")
                         LabeledContent("Clip", value: String(format: "%.1f s before + %.1f s after",
                                                              c.preTrigger, c.postTrigger))
                         LabeledContent("Detection", value: String(format: "%.2f · %d of %d frames",

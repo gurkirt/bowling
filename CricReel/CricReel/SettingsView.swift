@@ -21,8 +21,7 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
 
-                Section(header: Text("Recording"),
-                        footer: Text("Detection always runs at 30 fps to save battery — higher frame rates only affect the recorded clips.")) {
+                Section(header: Text("Recording"), footer: Text(recordingFooter)) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Resolution").font(.subheadline).foregroundStyle(.secondary)
                         Picker("Resolution", selection: $settings.resolution) {
@@ -34,6 +33,24 @@ struct SettingsView: View {
                         Text("Frame rate").font(.subheadline).foregroundStyle(.secondary)
                         Picker("Frame rate", selection: $settings.frameRate) {
                             ForEach(FrameRateOption.allCases) { Text($0.displayName).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("Quality").font(.subheadline).foregroundStyle(.secondary)
+                            Spacer()
+                            Text(clipSizeText).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                        Picker("Quality", selection: $settings.videoQuality) {
+                            ForEach(VideoQuality.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Shutter (motion blur)").font(.subheadline).foregroundStyle(.secondary)
+                        Picker("Shutter", selection: $settings.shutter) {
+                            ForEach(ShutterSpeed.allCases) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.segmented)
                     }
@@ -102,6 +119,25 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
         }
+    }
+
+    /// "≈ 16 MB per clip · 29 Mbps" for the chosen size, rate, quality and clip length.
+    private var clipSizeText: String {
+        let (w, h) = settings.resolution.dimensions
+        let fps = settings.frameRate.value
+        let seconds = settings.preTriggerDuration + settings.postTriggerDuration
+        let mb = settings.videoQuality.megabytes(width: w, height: h, fps: fps, seconds: seconds)
+        let mbps = Double(settings.videoQuality.bitRate(width: w, height: h, fps: fps)) / 1_000_000
+        return String(format: "≈ %.0f MB per clip · %.0f Mbps", mb, mbps)
+    }
+
+    private var recordingFooter: String {
+        "Shutter: a shorter exposure freezes the ball and bat (1/500 is a good default; 1/1000 is "
+            + "sharpest but grainier in dim halls, and under some indoor lights can flicker — try Auto "
+            + "if it does). It doesn't change file size. 60 fps makes slow motion smoother.\n\n"
+            + "Clips are saved compressed (HEVC, like the Camera app). Compact is plenty for replays and "
+            + "sharing; High keeps the most detail for slow motion and zoom. Detection always runs at "
+            + "30 fps to save battery — the frame rate only affects the recorded clips."
     }
 
     private var soundFooter: String {

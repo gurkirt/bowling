@@ -73,3 +73,28 @@ final class ClipZoomTests: XCTestCase {
         XCTAssertEqual(ClipMeta.load(forClip: missing, preTrigger: 1.5).triggerTime, 1.5)
     }
 }
+
+final class VideoQualityTests: XCTestCase {
+    func testStandardBitrates() {
+        let q = VideoQuality.standard
+        XCTAssertEqual(Double(q.bitRate(width: 1080, height: 1920, fps: 30)), 6_000_000, accuracy: 1)
+        // 4K 60 is 8× the pixels per second but needs ~4.8× the bits, not 8×.
+        let uhd60 = Double(q.bitRate(width: 2160, height: 3840, fps: 60))
+        XCTAssertEqual(uhd60 / 6_000_000, pow(8, 0.75), accuracy: 0.01)
+        XCTAssertLessThan(uhd60, 30_000_000)
+    }
+
+    func testFourK60ClipIsAboutAThirdOfTheOldSize() {
+        // Old: H.264 at 0.2 bits per pixel = ~100 Mbps → ~56 MB for a 4.5 s clip.
+        let old = 3840.0 * 2160 * 60 * 0.2 * 4.5 / 8 / 1_000_000
+        let new = VideoQuality.standard.megabytes(width: 2160, height: 3840, fps: 60, seconds: 4.5)
+        XCTAssertEqual(old, 56, accuracy: 1)
+        XCTAssertLessThan(new, old / 3)
+        XCTAssertLessThan(VideoQuality.compact.megabytes(width: 2160, height: 3840, fps: 60, seconds: 4.5), 12)
+    }
+
+    func testQualitiesAreOrdered() {
+        let r = VideoQuality.allCases.map { $0.bitRate(width: 2160, height: 3840, fps: 60) }
+        XCTAssertEqual(r, r.sorted())
+    }
+}

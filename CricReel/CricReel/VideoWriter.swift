@@ -268,7 +268,9 @@ class VideoWriter: ObservableObject {
         }
         let width = videoWidth, height = videoHeight, pixelFormat = pixelFormat, outURL = candidate
         let audioFormat = audioEnabled ? audioFormat : nil
-        let fps = Int(config.frameRate.value), bitRate = targetBitRate()
+        let fps = Int(config.frameRate.value)
+        let hevcBitRate = config.quality.bitRate(width: width, height: height, fps: config.frameRate.value)
+        let h264BitRate = targetBitRate()
         let started = Date()
 
         setupQueue.async { [weak self] in
@@ -277,17 +279,31 @@ class VideoWriter: ObservableObject {
                                 AVAssetWriterInput?), Error>
             do {
                 let writer = try AVAssetWriter(outputURL: outURL, fileType: .mp4)
-                let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+                // HEVC (H.265) at a size-aware bitrate: about a third of the old H.264 file
+                // at 4K 60. H.264 only if this device can't encode HEVC.
+                let hevc: [String: Any] = [
+                    AVVideoCodecKey: AVVideoCodecType.hevc,
+                    AVVideoWidthKey: width,
+                    AVVideoHeightKey: height,
+                    AVVideoCompressionPropertiesKey: [
+                        AVVideoAverageBitRateKey: hevcBitRate,
+                        AVVideoExpectedSourceFrameRateKey: fps,
+                        AVVideoMaxKeyFrameIntervalKey: fps * 2,
+                    ],
+                ]
+                let h264: [String: Any] = [
                     AVVideoCodecKey: AVVideoCodecType.h264,
                     AVVideoWidthKey: width,
                     AVVideoHeightKey: height,
                     AVVideoCompressionPropertiesKey: [
-                        AVVideoAverageBitRateKey: bitRate,
+                        AVVideoAverageBitRateKey: h264BitRate,
                         AVVideoExpectedSourceFrameRateKey: fps,
                         AVVideoMaxKeyFrameIntervalKey: fps * 2,
                         AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
                     ],
-                ])
+                ]
+                let videoSettings = writer.canApply(outputSettings: hevc, forMediaType: .video) ? hevc : h264
+                let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
                 input.expectsMediaDataInRealTime = true
                 input.transform = .identity   // pixel data is already portrait (videoRotationAngle=90)
                 let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
@@ -618,6 +634,7 @@ class VideoWriter: ObservableObject {
     /// ~0.2 bits per pixel per frame — generous enough that a 150 km/h ball stays
     /// crisp instead of smearing into macroblocks. 1080p30 ≈ 12 Mbps, 1080p60 ≈ 25 Mbps,
     /// 4K30 ≈ 50 Mbps, 4K60 ≈ 100 Mbps.
+    /// H.264 fallback bitrate (devices without HEVC encode).
     private func targetBitRate() -> Int {
         let bitsPerPixel = 0.2
         let rate = Double(videoWidth * videoHeight) * config.frameRate.value * bitsPerPixel

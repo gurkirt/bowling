@@ -336,8 +336,19 @@ class CameraManager: NSObject, ObservableObject {
             let dur = CMTime(value: 1, timescale: timescale)
             camera.activeVideoMinFrameDuration = dur
             camera.activeVideoMaxFrameDuration = dur
+            // Freeze motion: cap the exposure time; auto-exposure keeps working and makes up
+            // the light with ISO. (Set after activeFormat, which resets it.)
+            if camera.isExposureModeSupported(.continuousAutoExposure) {
+                camera.exposureMode = .continuousAutoExposure
+            }
+            if let cap = configuration.shutter.maxExposure {
+                let lo = format.minExposureDuration, hi = format.maxExposureDuration
+                camera.activeMaxExposureDuration = CMTimeMaximum(lo, CMTimeMinimum(cap, hi))
+            } else {
+                camera.activeMaxExposureDuration = .invalid   // back to the camera's default
+            }
             camera.unlockForConfiguration()
-            print("✅ [CriClips] Camera: \(configuration.resolution.displayName) @\(Int(actualFPS))fps")
+            print("✅ [CriClips] Camera: \(configuration.resolution.displayName) @\(Int(actualFPS))fps, shutter \(configuration.shutter.rawValue)")
         } catch {
             print("⚠️ [CriClips] Could not lock camera for configuration: \(error)")
         }

@@ -33,6 +33,10 @@ final class SettingsStore: ObservableObject {
     @Published var appearance: AppAppearance { didSet { persist() } }
     @Published var resolution: VideoResolution { didSet { persist() } }
     @Published var frameRate: FrameRateOption { didSet { persist() } }
+    /// Compression when clips are saved (HEVC).
+    @Published var videoQuality: VideoQuality { didSet { persist() } }
+    /// Longest exposure per frame (motion blur).
+    @Published var shutter: ShutterSpeed { didSet { persist() } }
     @Published var preTriggerDuration: Double { didSet { persist() } }
     @Published var postTriggerDuration: Double { didSet { persist() } }
     @Published var cooldownDuration: Double { didSet { persist() } }
@@ -75,6 +79,8 @@ final class SettingsStore: ObservableObject {
         appearance = AppAppearance(rawValue: d.string(forKey: "appearance") ?? "") ?? .system
         resolution = VideoResolution(rawValue: d.string(forKey: "res") ?? "") ?? .hd1080
         frameRate = FrameRateOption(rawValue: d.string(forKey: "fps") ?? "") ?? .fps30
+        videoQuality = VideoQuality(rawValue: d.string(forKey: "quality") ?? "") ?? .standard
+        shutter = ShutterSpeed(rawValue: d.string(forKey: "shutter") ?? "") ?? .fast
         preTriggerDuration = d.object(forKey: "pre") as? Double ?? 1.0
         postTriggerDuration = d.object(forKey: "post") as? Double ?? 2.0
         cooldownDuration = d.object(forKey: "cool") as? Double ?? 2.0
@@ -119,6 +125,8 @@ final class SettingsStore: ObservableObject {
         d.set(appearance.rawValue, forKey: "appearance")
         d.set(resolution.rawValue, forKey: "res")
         d.set(frameRate.rawValue, forKey: "fps")
+        d.set(videoQuality.rawValue, forKey: "quality")
+        d.set(shutter.rawValue, forKey: "shutter")
         d.set(preTriggerDuration, forKey: "pre")
         d.set(postTriggerDuration, forKey: "post")
         d.set(cooldownDuration, forKey: "cool")
@@ -154,6 +162,8 @@ final class SettingsStore: ObservableObject {
         RecordingConfiguration(
             resolution: resolution,
             frameRate: frameRate,
+            quality: videoQuality,
+            shutter: shutter,
             preTriggerDuration: preTriggerDuration,
             postTriggerDuration: postTriggerDuration,
             cooldownDuration: cooldownDuration)
@@ -165,6 +175,10 @@ final class SettingsStore: ObservableObject {
 struct CaptureSettings: Codable, Equatable {
     var resolution: String
     var frameRate: String
+    /// "Standard" etc.; nil for clips saved before HEVC (H.264 then).
+    var quality: String? = nil
+    /// "1/500" etc.; nil for sessions before the shutter cap (camera auto).
+    var shutter: String? = nil
     var preTrigger: Double
     var postTrigger: Double
     var cooldown: Double
@@ -184,6 +198,7 @@ struct CaptureSettings: Codable, Equatable {
     @MainActor static var current: CaptureSettings {
         let s = SettingsStore.shared
         return CaptureSettings(resolution: s.resolution.rawValue, frameRate: s.frameRate.rawValue,
+                               quality: s.videoQuality.rawValue, shutter: s.shutter.rawValue,
                                preTrigger: s.preTriggerDuration, postTrigger: s.postTriggerDuration,
                                cooldown: s.cooldownDuration, recordAudio: s.recordAudio,
                                scoreThreshold: s.scoreThreshold, windowSize: s.windowSize,
