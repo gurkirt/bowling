@@ -197,11 +197,14 @@ struct NetsCaptureView: View {
     @StateObject private var rig = CaptureRig()
     @State private var isPaused = false
     @State private var showingCalibration = false
-    @State private var calibrated = false
+    /// Calibrated in the last few hours (e.g. before stepping out to watch clips): keep it.
+    @State private var calibrated = StumpBox.calibratedRecently
     @State private var stumpBox = StumpBox.load()
     @State private var showingSettings = false
     @State private var editingSquad = false
     @State private var pickingBatter = false
+    /// A ball being watched from the Recent list; detection pauses meanwhile.
+    @State private var playing: ClipItem?
 
     private var lookup: PlayerLookup { PlayerLookup(players) }
 
@@ -251,6 +254,7 @@ struct NetsCaptureView: View {
         .onChange(of: session.currentBatterID) { _, _ in applyCaptureState() }
         .onChange(of: session.capturesWithoutBatter) { _, _ in applyCaptureState() }
         .onChange(of: showingCalibration) { _, _ in applyCaptureState() }
+        .onChange(of: playing?.id) { _, _ in applyCaptureState() }
         .onChange(of: showingSettings) { _, open in
             if !open {
                 rig.applySettings()
@@ -260,6 +264,13 @@ struct NetsCaptureView: View {
         .sheet(isPresented: $showingSettings) { RecordingSettingsSheet() }
         .sheet(isPresented: $editingSquad) { NetSquadEditor(session: session) }
         .sheet(isPresented: $pickingBatter) { batterPicker }
+        // A sheet, not a full-screen cover: the capture screen stays put underneath (a
+        // cover would tear down the camera and telemetry session).
+        .sheet(item: $playing) { item in
+            let items = recentItems
+            ClipPlayerView(items: items, startIndex: items.firstIndex(where: { $0.id == item.id }) ?? 0)
+                .interactiveDismissDisabled()   // vertical swipes change clips
+        }
     }
 
     private var calibrationView: some View {
@@ -395,20 +406,45 @@ struct NetsCaptureView: View {
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
     }
 
+    /// This session's balls with a clip, newest first, for the player.
+    private var recentItems: [ClipItem] {
+        let lookup = self.lookup
+        return session.orderedDeliveries.reversed().compactMap { d in
+            guard let f = d.clipFilename, ClipStore.clipExists(f) else { return nil }
+            return d.clipItem(filename: f, session: session, lookup: lookup)
+        }
+    }
+
     private var recentStrip: some View {
         let recent = Array(session.orderedDeliveries.suffix(6).reversed())
         return VStack(alignment: .leading, spacing: 6) {
-            Text("Recent").font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Text("Recent").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                if !recent.isEmpty {
+                    Text("Tap to watch · detection pauses").font(.caption2).foregroundStyle(.tertiary)
+                }
+            }
             if recent.isEmpty {
                 Text("Captured deliveries appear here.").font(.subheadline).foregroundStyle(.tertiary)
             }
             ForEach(recent) { d in
-                HStack {
-                    Text("#\(d.sequence + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    Text(NetsFormatting.line(d, lookup: lookup)).font(.subheadline)
-                    Spacer()
-                    Text(d.timestamp, style: .time).font(.caption2).foregroundStyle(.tertiary)
+                Button {
+                    if let f = d.clipFilename, ClipStore.clipExists(f) {
+                        playing = d.clipItem(filename: f, session: session, lookup: lookup)
+                    }
+                } label: {
+                    HStack {
+                        Text("#\(d.sequence + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        Text(NetsFormatting.line(d, lookup: lookup)).font(.subheadline)
+                        Spacer()
+                        Text(d.timestamp, style: .time).font(.caption2).foregroundStyle(.tertiary)
+                        Image(systemName: "play.circle.fill").foregroundStyle(.tint)
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -424,11 +460,15 @@ struct NetsCaptureView: View {
     }
 
     private func applyCaptureState() {
-        let capture = waitingFor == nil && !isPaused && !rig.writer.isCoolingDown
+        let watching = playing != nil
+        let capture = waitingFor == nil && !isPaused && !watching && !rig.writer.isCoolingDown
         let reason = isPaused ? "paused"
+            : watching ? "watching-clip"
             : waitingFor != nil ? "no-batter"
             : rig.writer.isCoolingDown ? "cooldown" : "watching"
-        rig.apply(capture: capture, calibrating: showingCalibration, reason: reason)
+        // Through the cooldown the preview stays live; only detection waits.
+        let live = waitingFor == nil && !isPaused && !watching
+        rig.apply(capture: capture, calibrating: showingCalibration, live: live, reason: reason)
     }
 
     private func handleClipSaved(_ note: Notification) {

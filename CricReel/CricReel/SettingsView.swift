@@ -27,7 +27,7 @@ struct SettingsView: View {
                     }
                     NavigationLink { ReplaySettingsView() } label: {
                         SettingsRow(icon: "play.rectangle.fill", color: .blue, title: "Replay",
-                                    value: settings.followBallZoom ? "Follow the ball" : "Full frame")
+                                    value: settings.followBallZoom ? settings.zoomStyle.title : "Full frame")
                     }
                     NavigationLink { HighlightSettingsView() } label: {
                         SettingsRow(icon: "sparkles", color: .pink, title: "Highlights",
@@ -267,21 +267,30 @@ struct ReplaySettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Follow the ball", isOn: $settings.followBallZoom.animation())
+                Toggle("Zoom replays", isOn: $settings.followBallZoom.animation())
             } footer: {
-                Text("Replays zoom in on the bowler at the release, then glide down the pitch to the batter. "
-                     + "Clips are always recorded full frame; the zoom only applies when you watch or share.")
+                Text("Clips are always recorded full frame; the zoom only applies when you watch or share.")
             }
             if settings.followBallZoom {
                 Section {
-                    StepperRow(title: "Bowler zoom", value: $settings.zoomBowler, range: 1...2.5, step: 0.1, unit: "×")
-                    StepperRow(title: "Batter zoom", value: $settings.zoomBatter, range: 1.5...5, step: 0.5, unit: "×")
+                    Picker("Style", selection: $settings.zoomStyle.animation()) {
+                        ForEach(ZoomStyle.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                } footer: {
+                    Text(settings.zoomStyle.detail)
+                }
+                Section {
+                    if settings.zoomStyle == .follow {
+                        StepperRow(title: "Bowler zoom", value: $settings.zoomBowler, range: 1...2.5, step: 0.1, unit: "×")
+                    }
+                    StepperRow(title: "Batter zoom", value: $settings.zoomBatter, range: 1.2...4, step: 0.1, unit: "×")
                     StepperRow(title: "Starts before release", value: $settings.zoomLead,
                                range: 0.3...1.5, step: 0.1, unit: "s")
                 } header: {
                     Text("Zoom")
                 } footer: {
-                    Text("Start earlier for a slower, calmer move.")
+                    Text("Start earlier for a slower, calmer move. Less zoom stays sharper, especially at 1080p.")
                 }
                 Section {
                     Button("Reset to defaults") {

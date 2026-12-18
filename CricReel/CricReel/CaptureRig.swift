@@ -20,7 +20,7 @@ final class CaptureRig: ObservableObject {
     /// Why capture is currently on or off (for telemetry and debugging).
     private(set) var reason = "idle"
     /// Last request from the screen, re-applied when a clip starts or finishes recording.
-    private var lastRequest: (capture: Bool, calibrating: Bool, reason: String)?
+    private var lastRequest: (capture: Bool, calibrating: Bool, live: Bool, reason: String)?
     private var bag = Set<AnyCancellable>()
 
     init() {
@@ -40,7 +40,7 @@ final class CaptureRig: ObservableObject {
                 // A finished clip starts the cooldown, which the screen applies itself; only a
                 // failed clip (no cooldown) needs the model switched back on here.
                 if !recording && self.writer.isCoolingDown { return }
-                self.apply(capture: r.capture, calibrating: r.calibrating, reason: r.reason)
+                self.apply(capture: r.capture, calibrating: r.calibrating, live: r.live, reason: r.reason)
             }
             .store(in: &bag)
         camera.audioHandler = { [weak writer] sampleBuffer in writer?.addAudio(sampleBuffer) }
@@ -98,18 +98,21 @@ final class CaptureRig: ObservableObject {
         model.requiredActionCount = settings.requiredActionCount
     }
 
-    /// Drive camera + model together. Stopping the camera whenever we aren't watching for
-    /// a delivery (cooldown, pause, entry sheet, …) is the biggest power saving; the cost is
-    /// a ~1 s warm-up when capture resumes. While calibrating the camera runs (the screen
-    /// needs frames) but the model doesn't.
-    func apply(capture: Bool, calibrating: Bool, reason: String) {
-        lastRequest = (capture, calibrating, reason)
+    /// Drive camera + model together. `live` keeps the camera and its preview running with
+    /// the model off: through a clip's cooldown, so the screen never goes black and the
+    /// pre-trigger buffer is already full when detection comes back. Otherwise the camera
+    /// stops whenever we aren't watching for a delivery (pause, entry sheet, …), the biggest
+    /// power saving, at the cost of a ~1 s warm-up when capture resumes. While calibrating
+    /// the camera runs (the screen needs frames) but the model doesn't.
+    func apply(capture: Bool, calibrating: Bool, live: Bool = false, reason: String) {
+        lastRequest = (capture, calibrating, live, reason)
         let wasRunning = model.isRunning, oldReason = self.reason
         self.reason = calibrating ? "calibrating" : writer.isRecording && capture ? "recording" : reason
         model.publishesFullFrame = calibrating
+        model.publishesPreview = (capture || live) && !calibrating
         let run = capture && !calibrating && !writer.isRecording
         if model.isRunning != run { model.isRunning = run }
-        if capture || calibrating {
+        if capture || calibrating || live {
             camera.startSession()   // self-guards if already running
         } else {
             camera.stopSession()    // self-guards if already stopped
@@ -196,7 +199,11 @@ struct CapturePreview: View {
         case .starting:
             centered("hourglass", "Starting camera…", .white.opacity(0.85))
         case .cooldown(let n):
-            centered("moon.zzz.fill", "Camera paused\nCooldown \(n)s", .white.opacity(0.8))
+            if rig.model.previewImage != nil {
+                cornerPill("hourglass", "Detection back in \(n)s", .orange)
+            } else {
+                centered("moon.zzz.fill", "Cooldown \(n)s", .white.opacity(0.8))
+            }
         case .paused:
             centered("pause.circle.fill", "Paused\nTap Resume to watch", .white.opacity(0.85))
         case .waiting(let text):

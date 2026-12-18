@@ -41,7 +41,7 @@ struct ScoringView: View {
     @State private var showingCorrectBatter = false
     /// Stump calibration: shown once when scoring opens, and from the menu or preview.
     @State private var showingCalibration = false
-    @State private var calibrated = false
+    @State private var calibrated = StumpBox.calibratedRecently
     @State private var stumpBox = StumpBox.load()
 
     private var lookup: PlayerLookup { PlayerLookup(players) }
@@ -467,7 +467,9 @@ struct ScoringView: View {
     /// Camera + model run only while watching for a delivery (see CaptureRig.apply).
     private func applyCaptureState() {
         let reason = captureReason
-        rig.apply(capture: reason == "watching", calibrating: showingCalibration, reason: reason)
+        // Through the cooldown the preview stays live; only detection waits.
+        rig.apply(capture: reason == "watching", calibrating: showingCalibration,
+                  live: reason == "cooldown", reason: reason)
     }
 
     private func presentBowlerPicker(_ innings: Innings) {

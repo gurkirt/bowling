@@ -18,8 +18,19 @@ import Accelerate
 
 class ModelProcessor: ObservableObject {
     @Published var isModelLoaded = false
-    /// Downscaled full camera frame for the live UI.
+    /// Downscaled full camera frame for the live UI, published while `publishesPreview` is
+    /// set, whether or not the model is running (it stays live through recording and cooldown).
     @Published var previewImage: UIImage?
+    var publishesPreview = false {
+        didSet {
+            if oldValue && !publishesPreview { DispatchQueue.main.async { self.previewImage = nil } }
+        }
+    }
+    /// Preview frames render off the camera thread, one at a time, ~8 per second.
+    private let previewQueue = DispatchQueue(label: "cricreel.preview", qos: .userInitiated)
+    private var previewBusy = false            // previewLock
+    private let previewLock = NSLock()
+    private var lastPreviewTime: CFTimeInterval = 0
     /// Downscaled full camera frame, published while `publishesFullFrame` is set (calibration).
     @Published var fullFramePreview: UIImage?
     var publishesFullFrame = false
@@ -41,7 +52,6 @@ class ModelProcessor: ObservableObject {
                 logPeriodSummary(ended: "stopped")
                 lastActionScore = 0
                 lastNoActionScore = 0
-                DispatchQueue.main.async { self.previewImage = nil }
             }
         }
     }
@@ -154,6 +164,7 @@ class ModelProcessor: ObservableObject {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let image = CIImage(cvPixelBuffer: pixelBuffer)
         publishFullFrameIfNeeded(image)
+        publishPreviewIfNeeded(image)
         guard isModelLoaded, isRunning, let model else { return }
 
         inferenceCounter &+= 1
@@ -170,15 +181,6 @@ class ModelProcessor: ObservableObject {
 
         let crops = stumpCrops(from: image)
         let w = StumpCrops.inputWidth, h = StumpCrops.inputHeight
-
-        // Live preview (every 4 scored frames).
-        if frameCounter % 4 == 0 {
-            // Full frame (the stump guide is drawn over it by the view).
-            let size = CGSize(width: 360, height: (360 * image.extent.height / image.extent.width).rounded())
-            if let ui = renderUIImage(from: image, targetSize: size) {
-                DispatchQueue.main.async { [weak self] in self?.previewImage = ui }
-            }
-        }
 
         guard let left = createPixelBuffer(from: crops.left, width: w, height: h),
               let right = createPixelBuffer(from: crops.right, width: w, height: h) else { return }
@@ -225,6 +227,30 @@ class ModelProcessor: ObservableObject {
             return out
         }
         return (crop(rects.left, mirror: false), crop(rects.right, mirror: true))
+    }
+
+    /// Full frame for the live preview, ~8 fps, rendered on its own queue so it never
+    /// delays the camera thread (which also feeds the clip writer). Skipped while the last
+    /// one is still rendering.
+    private func publishPreviewIfNeeded(_ image: CIImage) {
+        guard publishesPreview else { return }
+        let now = CACurrentMediaTime()
+        guard now - lastPreviewTime >= 0.12 else { return }
+        previewLock.lock()
+        let busy = previewBusy
+        previewBusy = true
+        previewLock.unlock()
+        guard !busy else { return }
+        lastPreviewTime = now
+        previewQueue.async { [weak self] in
+            guard let self else { return }
+            let size = CGSize(width: 360, height: (360 * image.extent.height / image.extent.width).rounded())
+            let ui = self.renderUIImage(from: image, targetSize: size)
+            DispatchQueue.main.async {
+                if self.publishesPreview, let ui { self.previewImage = ui }
+            }
+            self.previewLock.lock(); self.previewBusy = false; self.previewLock.unlock()
+        }
     }
 
     /// Full frame for the calibration screen, every 4th camera frame.

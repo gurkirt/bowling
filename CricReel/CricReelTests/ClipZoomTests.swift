@@ -12,10 +12,18 @@ final class ClipZoomTests: XCTestCase {
 
     let box = StumpBox.typical            // centreX 0.484, baseY 0.833, height 0.182
     let aspect: CGFloat = 1920.0 / 1080.0
-    let config = ZoomPlan.Config()        // bowler 1.3×, batter 2.5×, lead 0.8 s, hold 0.15 s, glide 1.2 s
+    let config = ZoomPlan.Config()        // follow: bowler 1.3×, batter 1.8×, lead 0.8 s, hold 0.15 s, glide 1.2 s
     var meta: ClipMeta { ClipMeta(triggerTime: 1.0, stumpBox: box) }
 
-    private func rect(_ t: Double) -> CGRect { ZoomPlan.rect(at: t, meta: meta, aspect: aspect, config: config) }
+    private func rect(_ t: Double, _ c: ZoomPlan.Config? = nil) -> CGRect {
+        ZoomPlan.rect(at: t, meta: meta, aspect: aspect, config: c ?? config)
+    }
+
+    private func assertRect(_ a: CGRect, _ b: CGRect, _ msg: String = "", line: UInt = #line) {
+        for (x, y) in [(a.minX, b.minX), (a.minY, b.minY), (a.width, b.width)] {
+            XCTAssertEqual(x, y, accuracy: 0.0005, msg, line: line)
+        }
+    }
 
     func testFullFrameUntilTheLead() {
         XCTAssertEqual(rect(0.0), ZoomPlan.full)
@@ -23,20 +31,28 @@ final class ClipZoomTests: XCTestCase {
         XCTAssertNotEqual(rect(0.6), ZoomPlan.full)
     }
 
-    func testOnTheBowlerThroughTheRelease() {
+    func testPassesTheBowlerAtRelease() {
         let bowler = ZoomPlan.bowlerRect(box, config: config)
-        XCTAssertEqual(rect(1.0), bowler)
-        XCTAssertEqual(rect(1.14), bowler)     // holds a moment after release
+        assertRect(rect(1.15), bowler)
         XCTAssertEqual(bowler.height, 1 / 1.3, accuracy: 0.001)
         XCTAssertTrue(bowler.contains(box.rect(in: CGSize(width: 1, height: 1))))
     }
 
+    func testNeverStopsBetweenStartAndBatter() {
+        // The old plan stopped dead on the bowler; the camera now keeps moving throughout.
+        for t in stride(from: 0.25, to: 2.3, by: 1.0 / 60) {
+            let a = rect(t), b = rect(t + 1.0 / 60)
+            let moved = abs(a.minY - b.minY) + abs(a.minX - b.minX) + abs(a.height - b.height)
+            XCTAssertGreaterThan(moved, 0.00005, "stalled at \(t)")
+        }
+    }
+
     func testOnTheBatterAfterTheGlide() {
         let batter = ZoomPlan.batterRect(box, aspect: aspect, config: config)
-        XCTAssertNotEqual(rect(1.6), batter)   // still gliding
-        XCTAssertEqual(rect(2.4), batter)      // 1.0 + 0.15 + 1.2
-        XCTAssertEqual(rect(3.5), batter)      // and holds
-        XCTAssertEqual(batter.height, 1 / 2.5, accuracy: 0.001)
+        XCTAssertNotEqual(rect(1.6), batter)   // still moving
+        assertRect(rect(2.35), batter)         // 1.0 + 0.15 + 1.2
+        assertRect(rect(3.5), batter)          // and holds
+        XCTAssertEqual(batter.height, 1 / 1.8, accuracy: 0.001)
         for k in [1.7, 2.0] {                  // batter's feet, in stump heights above the base
             let feetY = box.baseY - CGFloat(k) * box.height
             XCTAssertTrue(batter.minY < feetY && feetY < batter.maxY, "feet at \(k)")
@@ -44,20 +60,42 @@ final class ClipZoomTests: XCTestCase {
         XCTAssertTrue(batter.minX < box.centreX && box.centreX < batter.maxX)
     }
 
+    func testZoomGrowsEvenlyNotRushingAtTheEnd() {
+        // Zoom rate (log scale) late in the move is no faster than mid-move.
+        func rate(_ t: Double) -> Double { abs(log(Double(rect(t).height / rect(t + 0.02).height))) }
+        XCTAssertLessThan(rate(2.15), rate(1.4))
+    }
+
+    func testBatterOnlyIsOneSlowPushIn() {
+        var c = config; c.style = .batter
+        XCTAssertEqual(rect(0.19, c), ZoomPlan.full)    // starts 0.8 s before the trigger
+        XCTAssertNotEqual(rect(0.4, c), ZoomPlan.full)
+        assertRect(rect(2.35, c), ZoomPlan.batterRect(box, aspect: aspect, config: c))
+        // Zoom only ever grows: no stop-start.
+        var last = 1.0
+        for t in stride(from: 0.3, to: 2.3, by: 1.0 / 30) {
+            let h = Double(rect(t, c).height)
+            XCTAssertLessThan(h, last, "at \(t)"); last = h
+        }
+    }
+
     func testZoomAmountsAndLeadAreConfigurable() {
         let c = ZoomPlan.Config(bowlerZoom: 2.0, batterZoom: 4.0, lead: 0.4)
-        XCTAssertEqual(ZoomPlan.rect(at: 0.59, meta: meta, aspect: aspect, config: c), ZoomPlan.full)
-        XCTAssertEqual(ZoomPlan.rect(at: 1.0, meta: meta, aspect: aspect, config: c).height, 0.5, accuracy: 0.001)
-        XCTAssertEqual(ZoomPlan.rect(at: 1.8, meta: meta, aspect: aspect, config: c).height, 0.25, accuracy: 0.001)
+        XCTAssertEqual(rect(0.59, c), ZoomPlan.full)
+        XCTAssertEqual(rect(1.15, c).height, 0.5, accuracy: 0.001)
+        XCTAssertEqual(rect(1.8, c).height, 0.25, accuracy: 0.001)
     }
 
     func testCalmMotion() {
-        // Never more than ~2% of the frame per 1/30 s frame, so it reads as a glide.
-        for t in stride(from: 0.0, to: 2.6, by: 1.0 / 30) {
-            let a = rect(t), b = rect(t + 1.0 / 30)
-            XCTAssertLessThan(abs(a.minY - b.minY), 0.02, "at \(t)")
-            XCTAssertLessThan(abs(a.minX - b.minX), 0.02, "at \(t)")
-            XCTAssertLessThan(abs(a.height - b.height), 0.02, "at \(t)")
+        // Never more than ~1.5% of the frame per 1/30 s frame, so it reads as a glide.
+        for style in ZoomStyle.allCases {
+            var c = config; c.style = style
+            for t in stride(from: 0.0, to: 2.6, by: 1.0 / 30) {
+                let a = rect(t, c), b = rect(t + 1.0 / 30, c)
+                XCTAssertLessThan(abs(a.minY - b.minY), 0.015, "\(style) at \(t)")
+                XCTAssertLessThan(abs(a.minX - b.minX), 0.015, "\(style) at \(t)")
+                XCTAssertLessThan(abs(a.height - b.height), 0.015, "\(style) at \(t)")
+            }
         }
     }
 

@@ -56,6 +56,8 @@ final class SettingsStore: ObservableObject {
     @Published var autoSaveReelsToPhotos: Bool { didSet { persist() } }
     /// Replays zoom in on the bowler, then follow to the batter (ClipZoom).
     @Published var followBallZoom: Bool { didSet { persist() } }
+    /// How the replay zoom moves (ZoomStyle).
+    @Published var zoomStyle: ZoomStyle { didSet { persist() } }
     /// Replay zoom on the bowler at release, and on the batter after (× of the frame).
     @Published var zoomBowler: Double { didSet { persist() } }
     @Published var zoomBatter: Double { didSet { persist() } }
@@ -112,6 +114,12 @@ final class SettingsStore: ObservableObject {
             if abs(zl - 0.5) < 0.001 { zl = 0.8 }
             d.set(true, forKey: "zoomCalmMigrated")
         }
+        // Smooth camera since 2026-12-18: batter zoom default 2.5× → 1.8× (sharper, calmer).
+        if !d.bool(forKey: "zoomSmoothMigrated") {
+            if abs(zt - 2.5) < 0.001 { zt = 1.8 }
+            d.set(true, forKey: "zoomSmoothMigrated")
+        }
+        zoomStyle = ZoomStyle(rawValue: d.string(forKey: "zoomStyle") ?? "") ?? .follow
         zoomBowler = zb
         zoomBatter = zt
         zoomLead = zl
@@ -137,6 +145,7 @@ final class SettingsStore: ObservableObject {
         d.set(overlayRevealDelay, forKey: "overlayDelay")
         d.set(autoSaveReelsToPhotos, forKey: "autoSaveReels")
         d.set(followBallZoom, forKey: "followBallZoom")
+        d.set(zoomStyle.rawValue, forKey: "zoomStyle")
         d.set(zoomBowler, forKey: "zoomBowler")
         d.set(zoomBatter, forKey: "zoomBatter")
         d.set(zoomLead, forKey: "zoomLead")

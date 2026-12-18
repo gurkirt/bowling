@@ -462,9 +462,7 @@ struct NetSessionView: View {
     }
 
     private func clipItem(_ d: NetDelivery, filename: String, lookup: PlayerLookup) -> ClipItem {
-        ClipItem(filename: filename, info: nil, caption: "#\(d.sequence + 1)  \(NetsFormatting.line(d, lookup: lookup))",
-                 link: d.cloudLink.flatMap(URL.init(string:)),
-                 preTrigger: session.captureSettings?.preTrigger)
+        d.clipItem(filename: filename, session: session, lookup: lookup)
     }
 
     // MARK: - Actions
@@ -621,5 +619,14 @@ struct NetSessionInfoSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+extension NetDelivery {
+    /// This ball for the clip player.
+    func clipItem(filename: String, session: NetSession, lookup: PlayerLookup) -> ClipItem {
+        ClipItem(filename: filename, info: nil, caption: "#\(sequence + 1)  \(NetsFormatting.line(self, lookup: lookup))",
+                 link: cloudLink.flatMap(URL.init(string:)),
+                 preTrigger: session.captureSettings?.preTrigger)
     }
 }

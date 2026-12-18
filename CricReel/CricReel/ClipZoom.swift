@@ -5,13 +5,14 @@
 //  "Follow the ball" playback: a digital zoom laid over a clip when it plays or is shared.
 //  The recorded file is never changed.
 //
+//  Follow the ball (default), one unbroken move:
 //    until 0.8 s before the trigger   full frame
-//    0.8 s before → the trigger       ease in on the bowler at the stumps (release)
-//    the trigger → 0.15 s after       hold on the bowler through the release
-//    then over 1.2 s                  glide down the pitch to the batter, then hold
+//    → 0.15 s after the trigger       drifting in, passing the bowler at release (1.3×)
+//    → 1.35 s after                   carrying on down the pitch, settling on the batter (1.8×)
+//  Batter only: one slow push-in over the same 2.15 s, straight to the batter.
 //
-//  Gentle zoom amounts and a soft ease-in/out keep it calm rather than busy. The lead time
-//  (the glide takes 1.5× as long) and both zoom amounts are settings (Settings → Replay zoom).
+//  No stops, no jolts, zoom at an even rate (see ZoomPlan). The style, lead time and both
+//  zoom amounts are settings (Settings → Replay).
 //
 //  Where to look comes from the bowler's-end stump box (calibration). The batter's place
 //  relative to the stumps comes from 316 hand-labelled deliveries (videos/*.json): feet
@@ -54,24 +55,45 @@ struct ClipMeta: Codable, Equatable {
     }
 }
 
+/// How replays move the view.
+enum ZoomStyle: String, CaseIterable, Identifiable {
+    /// One unbroken camera move: full frame → past the bowler at release → down to the batter.
+    case follow
+    /// A single slow push-in on the batter; no bowler close-up.
+    case batter
+    var id: String { rawValue }
+    var title: String { self == .follow ? "Follow the ball" : "Batter only" }
+    var detail: String {
+        self == .follow
+            ? "Drifts in on the bowler at release and carries on down the pitch to the batter, in one smooth move."
+            : "One slow push-in on the batter, starting just before release."
+    }
+}
+
 /// Which part of the frame to show at each moment. Rects are fractions of the frame,
 /// origin top-left, with the frame's own aspect ratio. Pure, unit-tested.
+///
+/// The view is a virtual camera passing through key shots (full frame, bowler, batter).
+/// Between them it follows a quintic Hermite curve: it starts and settles with no jolt, and
+/// it never stops at the bowler (the speed there comes from the shots either side). Zoom is
+/// interpolated in log space, so it grows at an even rate instead of rushing at the end.
 enum ZoomPlan {
     /// How far to zoom and when. Zoom factors are of the whole frame (2× = half the height).
     struct Config: Equatable {
+        var style: ZoomStyle = .follow
         /// Zoom on the bowler at release.
         var bowlerZoom: Double = 1.3
         /// Zoom on the batter after the ball is bowled.
-        var batterZoom: Double = 2.5
-        /// Seconds before the trigger the zoom starts; the glide to the batter takes 1.5× this.
+        var batterZoom: Double = 1.8
+        /// Seconds before the trigger the zoom starts; the move on to the batter takes 1.5× this.
         var lead: Double = 0.8
-        /// Seconds the view stays on the bowler after the release.
+        /// Seconds after the trigger the view passes the bowler (the release).
         var hold: Double = 0.15
         var glide: Double { lead * 1.5 }
 
         @MainActor static var current: Config {
             let s = SettingsStore.shared
-            return Config(bowlerZoom: s.zoomBowler, batterZoom: s.zoomBatter, lead: s.zoomLead)
+            return Config(style: s.zoomStyle, bowlerZoom: s.zoomBowler, batterZoom: s.zoomBatter, lead: s.zoomLead)
         }
     }
 
@@ -97,28 +119,68 @@ enum ZoomPlan {
         return CGRect(x: x, y: y, width: s, height: s)
     }
 
+    /// A key shot: when (seconds from the trigger) and where (log zoom, centre).
+    struct Key { var t: Double; var logZoom: Double; var cx: Double; var cy: Double
+        init(_ t: Double, _ r: CGRect) {
+            self.t = t; logZoom = -log(Double(r.height)); cx = Double(r.midX); cy = Double(r.midY)
+        }
+    }
+
+    static func keys(meta: ClipMeta, aspect: CGFloat, config: Config) -> [Key] {
+        let lead = max(0.1, config.lead)
+        let end = config.hold + max(0.1, config.glide)
+        let batter = batterRect(meta.stumpBox, aspect: aspect, config: config)
+        switch config.style {
+        case .follow:
+            return [Key(-lead, full), Key(config.hold, bowlerRect(meta.stumpBox, config: config)), Key(end, batter)]
+        case .batter:
+            return [Key(-lead, full), Key(end, batter)]
+        }
+    }
+
     /// The window at `time` seconds into a clip. `aspect` = frame height / width.
     static func rect(at time: Double, meta: ClipMeta, aspect: CGFloat, config: Config = Config()) -> CGRect {
         let t = time - meta.triggerTime
-        let lead = max(0.1, config.lead)
-        let bowler = bowlerRect(meta.stumpBox, config: config)
-        let batter = batterRect(meta.stumpBox, aspect: aspect, config: config)
-        let hold = config.hold, glide = max(0.1, config.glide)
-        if t < -lead { return full }
-        if t < 0 { return lerp(full, bowler, ease((t + lead) / lead)) }
-        if t < hold { return bowler }
-        if t < hold + glide { return lerp(bowler, batter, ease((t - hold) / glide)) }
-        return batter
+        let k = keys(meta: meta, aspect: aspect, config: config)
+        guard let first = k.first, let last = k.last else { return full }
+        if t <= first.t { return full }
+        if t >= last.t { return shot(zoom: last.logZoom, cx: last.cx, cy: last.cy) }
+        let i = k.indices.dropLast().last { k[$0].t <= t } ?? 0
+        let a = k[i], b = k[i + 1], h = b.t - a.t
+        let s = (t - a.t) / h
+        func v(_ j: Int, _ p: KeyPath<Key, Double>) -> Double { velocity(k, j, p) }
+        func at(_ p: KeyPath<Key, Double>) -> Double {
+            hermite(a[keyPath: p], v(i, p) * h, b[keyPath: p], v(i + 1, p) * h, s)
+        }
+        return shot(zoom: at(\.logZoom), cx: at(\.cx), cy: at(\.cy))
     }
 
-    static func ease(_ x: Double) -> CGFloat {
-        let c = min(1, max(0, x))
-        return CGFloat(c * c * c * (c * (c * 6 - 15) + 10))   // smootherstep: soft start and stop
+    private static func shot(zoom logZoom: Double, cx: Double, cy: Double) -> CGRect {
+        window(centreX: CGFloat(cx), centreY: CGFloat(cy), zoom: exp(logZoom))
     }
 
-    static func lerp(_ a: CGRect, _ b: CGRect, _ k: CGFloat) -> CGRect {
-        CGRect(x: a.minX + (b.minX - a.minX) * k, y: a.minY + (b.minY - a.minY) * k,
-               width: a.width + (b.width - a.width) * k, height: a.height + (b.height - a.height) * k)
+    /// Speed through key `j`: zero at the first and last (start and settle), and at a key
+    /// where the motion turns back; otherwise a monotone (Fritsch–Carlson) blend of the
+    /// slopes either side, so the path never overshoots a key shot.
+    static func velocity(_ k: [Key], _ j: Int, _ p: KeyPath<Key, Double>) -> Double {
+        guard j > 0, j < k.count - 1 else { return 0 }
+        let h0 = k[j].t - k[j - 1].t, h1 = k[j + 1].t - k[j].t
+        let d0 = (k[j][keyPath: p] - k[j - 1][keyPath: p]) / h0
+        let d1 = (k[j + 1][keyPath: p] - k[j][keyPath: p]) / h1
+        guard d0 * d1 > 0 else { return 0 }
+        let w1 = 2 * h1 + h0, w2 = h1 + 2 * h0
+        return (w1 + w2) / (w1 / d0 + w2 / d1)
+    }
+
+    /// Quintic Hermite from p0 to p1 with end velocities (scaled to the segment) and zero
+    /// acceleration at both ends.
+    static func hermite(_ p0: Double, _ m0: Double, _ p1: Double, _ m1: Double, _ s: Double) -> Double {
+        let s3 = s * s * s, s4 = s3 * s, s5 = s4 * s
+        let h0 = 1 - 10 * s3 + 15 * s4 - 6 * s5
+        let h1 = s - 6 * s3 + 8 * s4 - 3 * s5
+        let h2 = 10 * s3 - 15 * s4 + 6 * s5
+        let h3 = -4 * s3 + 7 * s4 - 3 * s5
+        return h0 * p0 + h1 * m0 + h2 * p1 + h3 * m1
     }
 }
 

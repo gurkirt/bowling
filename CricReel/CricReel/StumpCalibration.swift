@@ -32,6 +32,17 @@ struct StumpBox: Codable, Equatable {
 
     func save() {
         if let data = try? JSONEncoder().encode(self) { UserDefaults.standard.set(data, forKey: Self.key) }
+        UserDefaults.standard.set(Date(), forKey: Self.savedAtKey)
+    }
+
+    private static let savedAtKey = "stumpBoxSavedAt"
+
+    /// Calibrated within the last 3 hours: the phone is very likely still on the same
+    /// tripod, so opening capture again (after watching clips, say) skips calibration.
+    /// Tapping the preview or the menu still recalibrates.
+    static var calibratedRecently: Bool {
+        guard let at = UserDefaults.standard.object(forKey: savedAtKey) as? Date else { return false }
+        return Date().timeIntervalSince(at) < 3 * 3600
     }
 
     /// Stump rectangle in pixels of a frame of `size`, origin top-left.
