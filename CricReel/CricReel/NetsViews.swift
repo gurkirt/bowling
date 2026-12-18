@@ -257,7 +257,7 @@ struct NetsCaptureView: View {
                 session.captureSettings = .current
             }
         }
-        .sheet(isPresented: $showingSettings) { SettingsView() }
+        .sheet(isPresented: $showingSettings) { RecordingSettingsSheet() }
         .sheet(isPresented: $editingSquad) { NetSquadEditor(session: session) }
         .sheet(isPresented: $pickingBatter) { batterPicker }
     }

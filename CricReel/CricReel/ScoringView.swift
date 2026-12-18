@@ -102,7 +102,7 @@ struct ScoringView: View {
                 match.captureSettings = .current
             }
         }
-        .sheet(isPresented: $showingSettings) { SettingsView() }
+        .sheet(isPresented: $showingSettings) { RecordingSettingsSheet() }
         .sheet(isPresented: $showingBowlerPicker) { bowlerPickerSheet }
         .sheet(isPresented: $showingRetire) { retireSheet }
         .sheet(isPresented: $showingCorrectBatter) { correctBatterSheet }
