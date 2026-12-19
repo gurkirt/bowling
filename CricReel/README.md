@@ -2,7 +2,8 @@
 
 Standalone iOS cricket scoring app. Reuses only the bowling-action **trigger + clip-writing** core from the CriClips app; CriClips is left untouched. Adds local match/team/player management, ball-by-ball scoring, clip↔ball linking, commentary + replay, per-player journeys, and auto/on-demand highlight reels.
 
-Design rationale and roadmap: [../docs/plan.md](../docs/plan.md).
+How it's built (main ideas and where they live in the code): [../docs/cricreel-design.md](../docs/cricreel-design.md).
+Roadmap and history: [../docs/plan.md](../docs/plan.md).
 
 ## Requirements
 - Xcode 15+ on macOS.

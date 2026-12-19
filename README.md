@@ -29,7 +29,8 @@ autolabel/           SAM 3 label engine (offline, GPU)
   run_sam3.sh          two-GPU sharded full run
 labels/              progress of the review/labelling tools (resumable state)
 analysis/            evaluation and comparison scripts (see Analysis)
-docs/                design notes: sam3_labeling.md, export_coreml.md, plan.md (CricReel)
+docs/                design notes: sam3_labeling.md, export_coreml.md, plan.md and
+                     cricreel-design.md (CricReel)
 
 training_set.py      fixed-crop frames  -> training_set/frames/
 stump_crops.py       stump-crop geometry (shared by labelling, data builder, app)
