@@ -11,6 +11,9 @@ Phase 2 (design only).
 
 # Roadmap (updated 2026-10-23)
 
+**Next (2026-12-20): deployment** — own servers (Supabase + Cloudflare R2 + Worker), web/Android
+viewer, upload safety and costs: see [deployment-plan.md](deployment-plan.md).
+
 Rough effort: S = hours, M = a day or two, L = several days.
 
 ## NOW — current batch, in order

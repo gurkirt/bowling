@@ -3,6 +3,7 @@
 How the CricReel iOS app works: the main ideas behind each part and where they live in
 the code. Build steps and Google Drive setup are in [CricReel/README.md](../CricReel/README.md).
 The roadmap and history are in [plan.md](plan.md).
+The move to our own servers is planned in [deployment-plan.md](deployment-plan.md).
 
 All source files are in `CricReel/CricReel/`. Tests are in `CricReel/CricReelTests/`.
 
