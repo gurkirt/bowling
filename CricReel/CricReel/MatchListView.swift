@@ -38,10 +38,15 @@ struct MatchListView: View {
             .navigationTitle(section.rawValue)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Image("CricReelLogo")
-                        .resizable().scaledToFit()
-                        .frame(height: 30)
-                        .accessibilityLabel("CricReel")
+                    HStack(spacing: 7) {
+                        Image("CricReelLogo")
+                            .resizable().scaledToFit()
+                            .frame(height: 26)
+                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        Text("CricReel").font(.system(.headline, design: .rounded, weight: .heavy))
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("CricReel")
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -81,7 +86,7 @@ struct MatchListView: View {
                     Image("CricReelLogo")
                         .resizable().scaledToFit()
                         .frame(height: 120)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                        .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
                     Text("No Matches").font(.title3.bold())
                 }
             } description: {
