@@ -21,7 +21,7 @@ Context for Claude sessions in this repo, on the Mac (iOS app) or the Linux GPU 
 
 - **Training videos and labels:** `videos/*.json` (labels; the videos themselves are not in git), `labels/`, `val_videos/`.
 - **Phone exports:** `phone_data/<date>/`, not in git (clips, SwiftData store, ClipMeta, telemetry). Copy them over with rsync. A small extract is in git: `phone_exports/<date>/` (manifest.csv, telemetry).
-- **Clip labels for nets:** a clip with no batter, or no bowler in a session where bowlers are tagged, is a false trigger (`fp`). Details in docs/detection-data.md.
+- **Clip labels for nets:** a clip missing a tag its session uses (batter where batters are tagged, bowler where bowlers are tagged) is a false trigger (`fp`). Details in docs/detection-data.md.
 
 ## Decisions to respect
 

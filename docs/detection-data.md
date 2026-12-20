@@ -59,8 +59,8 @@ python analysis/phone_manifest.py phone_data/2026-12-20 -o phone_exports/2026-12
 
 ### Label rule (the user's convention)
 
-- **Nets.** A clip with **no batter**, or **no bowler** in a session where bowlers are tagged, is a **false trigger** (`fp`). "Bowlers are tagged" means the session setting is on, or any clip in it has a bowler: 2026-12-20 was set to batter-only, but bowlers were tagged anyway. The scorer leaves those untagged on purpose. Every other nets clip is a real delivery (`tp`).
-- **Sessions never tagged** (no clip has a batter, e.g. 2026-10-25) are `unknown`: their clips are unchecked.
+- **Nets.** A clip that misses a tag its session uses is a **false trigger** (`fp`): no batter in a session where batters are tagged, or no bowler where bowlers are tagged. A role counts as tagged when any clip in the session has it (or, for bowlers, the session setting is on). Examples: 2026-12-20 was set to batter-only but bowlers were tagged, so both count; 2026-10-25 had no batter on purpose, so only the bowler counts. The scorer leaves false triggers untagged on purpose. Every other nets clip is a real delivery (`tp`).
+- **Sessions with neither tag on any clip** would be `unknown`: their clips are unchecked. There are none in this export.
 - **Matches.** Clips are kept only for real balls (false triggers were discarded on the entry sheet), so they are `tp`.
 - **Newer app builds** keep false triggers under `Documents/Training/not_ball/` ("Not a ball") instead of deleting them. Reviewed near-misses go to `Training/missed_ball/` (real balls the model missed) and `Training/near_miss/`. The 2026-12-20 export predates that build, so it has none.
 
@@ -93,7 +93,7 @@ About 290 clips over three telemetry sessions. The camera had to be turned left 
 
 ### Labels in this export
 
-772 clips in total, from `phone_exports/2026-12-20/manifest.csv`:
+772 clips in total (none `unknown`), from `phone_exports/2026-12-20/manifest.csv`:
 
 | Session | Settings | tp | fp | False-trigger share |
 |---|---|---|---|---|
@@ -102,7 +102,7 @@ About 290 clips over three telemetry sessions. The camera had to be turned left 
 | 2026-12-20 nets | 1080p60 | 136 | 7 | 5% |
 | 2026-12-20 nets | 4K60 | 132 | 17 | 11% |
 | Match (Maverick Practice) | 1080p | 61 | 0 | (discards were deleted) |
-| 2026-10-25 nets | n/a | n/a | n/a | never tagged: 64 `unknown` |
+| 2026-10-25 nets | bowlers only | 64 | 0 | 0% |
 
 The 2026-12-20 tags are as the database stood when copied (last written on the phone at 21:28 that
 day). At 4K60 the share of false triggers was about twice that at 1080p60, in the same session.
