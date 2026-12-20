@@ -32,7 +32,7 @@ Context for Claude sessions in this repo, on the Mac (iOS app) or the Linux GPU 
 
 ## Working conventions
 
-- **Branches.** iOS work goes on the `ui-redesign` branch, which is then fast-forwarded into local `main`. **Ask before pushing to GitHub.**
+- **Branches.** Work on `main` (the `ui-redesign` branch was merged and deleted on 2026-12-20). **Ask before pushing to GitHub.**
 - **Commit messages** end with the `Co-Authored-By` line given in the session's instructions.
 - **Stashes.** Leave the old stash `stash@{0}: WIP on main: 2cbb7ac …` alone. Check `git status` before any stash or pop.
 - **Building and testing the app** (Mac, from `CricReel/`):
