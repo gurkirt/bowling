@@ -59,8 +59,8 @@ python analysis/phone_manifest.py phone_data/2026-12-20 -o phone_exports/2026-12
 
 ### Label rule (the user's convention)
 
-- **Nets.** A clip that misses a tag its session uses is a **false trigger** (`fp`): no batter in a session where batters are tagged, or no bowler where bowlers are tagged. A role counts as tagged when any clip in the session has it (or, for bowlers, the session setting is on). Examples: 2026-12-20 was set to batter-only but bowlers were tagged, so both count; 2026-10-25 had no batter on purpose, so only the bowler counts. The scorer leaves false triggers untagged on purpose. Every other nets clip is a real delivery (`tp`).
-- **Sessions with neither tag on any clip** would be `unknown`: their clips are unchecked. There are none in this export.
+- **Nets.** A clip is a **false trigger** (`fp`) only when it has **neither a batter nor a bowler** tag: the scorer leaves false triggers untagged on purpose. A clip with either tag is a real delivery (`tp`). One tag missing just means that role wasn't tagged, for example no batter at all on 2026-10-25.
+- **Sessions with no tag on any clip** would be `unknown`: their clips are unchecked. There are none in this export.
 - **Matches.** Clips are kept only for real balls (false triggers were discarded on the entry sheet), so they are `tp`.
 - **Newer app builds** keep false triggers under `Documents/Training/not_ball/` ("Not a ball") instead of deleting them. Reviewed near-misses go to `Training/missed_ball/` (real balls the model missed) and `Training/near_miss/`. The 2026-12-20 export predates that build, so it has none.
 
@@ -97,15 +97,15 @@ About 290 clips over three telemetry sessions. The camera had to be turned left 
 
 | Session | Settings | tp | fp | False-trigger share |
 |---|---|---|---|---|
-| 2026-11-28 nets | 1080p | 156 | 3 | 2% |
-| 2026-12-05 nets | 1080p | 180 | 16 | 8% |
-| 2026-12-20 nets | 1080p60 | 136 | 7 | 5% |
-| 2026-12-20 nets | 4K60 | 132 | 17 | 11% |
+| 2026-10-25 nets | bowlers tagged only | 64 | 0 | 0% |
+| 2026-11-28 nets | 1080p | 157 | 2 | 1% |
+| 2026-12-05 nets | 1080p | 185 | 11 | 6% |
+| 2026-12-20 nets | 1080p60 | 140 | 3 | 2% |
+| 2026-12-20 nets | 4K60 | 134 | 15 | 10% |
 | Match (Maverick Practice) | 1080p | 61 | 0 | (discards were deleted) |
-| 2026-10-25 nets | bowlers only | 64 | 0 | 0% |
 
 The 2026-12-20 tags are as the database stood when copied (last written on the phone at 21:28 that
-day). At 4K60 the share of false triggers was about twice that at 1080p60, in the same session.
+day). At 4K60 the share of false triggers was about five times that at 1080p60, in the same session.
 
 ### Near-miss timing
 

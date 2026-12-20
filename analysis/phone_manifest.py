@@ -8,11 +8,10 @@ A phone export is a folder pulled from the app's container (see docs/detection-d
                                                    settings, model scores (newer clips)
     <export>/Documents/Telemetry/<session>/        events.csv, samples.csv, summary.json
 
-Labels (nets): a clip is a false trigger (fp) when it misses a tag its session uses: no batter
-in a session where batters are tagged, or no bowler where bowlers are tagged (the session
-setting, or any clip with a bowler). The scorer leaves those untagged on purpose. A session
-with neither tag on any clip is "unknown" (never tagged). Match clips are kept only for real
-balls (discards were deleted), so they are tp.
+Labels (nets): a clip is a false trigger (fp) only when it has neither a batter nor a bowler
+tag; the scorer leaves those untagged on purpose. A clip with either tag is a real delivery
+(tp). A session with no tag on any clip is "unknown" (never tagged). Match clips are kept
+only for real balls (discards were deleted), so they are tp.
 
     python analysis/phone_manifest.py phone_data/2026-12-20 -o phone_exports/2026-12-20/manifest.csv
 """
@@ -74,8 +73,7 @@ def main():
         "select Z_PK, ZID, ZNAME, ZVENUE, ZDATE, ZTAGSBOWLERS, ZCAPTURESETTINGSDATA from ZNETSESSION")}
     for pk, sid, sname, venue, sdate, tags_bowlers, settings in sessions.values():
         settings = json.loads(settings) if settings else {}
-        # Each role counts only in a session where it was tagged: 2026-10-25 had bowlers
-        # but no batter on purpose. A session with neither says nothing (unknown).
+        # A session where nobody tagged anything says nothing (unknown).
         batters_tagged = db.execute(
             "select count(*) from ZNETDELIVERY where ZSESSION = ? and ZBATTERID is not null", (pk,)).fetchone()[0] > 0
         # Bowlers count when the session tags them, or when anyone tagged a bowler in it
@@ -86,7 +84,9 @@ def main():
                 "select ZSEQUENCE, ZTIMESTAMP, ZCLIPFILENAME, ZBATTERID, ZBOWLERID, ZID, ZCLOUDFILENAME "
                 "from ZNETDELIVERY where ZSESSION = ? order by ZSEQUENCE", (pk,)):
             b, w = uid(batter), uid(bowler)
-            fp = (batters_tagged and not b) or (bowlers_tagged and not w)
+            # The scorer leaves a false trigger with neither tag; one tag missing is just
+            # a ball where that role wasn't tagged (e.g. no batter on 2026-10-25).
+            fp = not b and not w
             tagged = batters_tagged or bowlers_tagged
             meta = clip_meta(docs, clip)
             cap = meta.get("capture") or settings
