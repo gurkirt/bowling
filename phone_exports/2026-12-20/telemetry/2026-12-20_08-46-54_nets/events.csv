@@ -1,0 +1,9 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-12-20T08:46:54+01:00,session_start,nets: 20 Dec,100,nominal
+0.0,2026-12-20T08:46:54+01:00,capture_off,calibrating,100,nominal
+0.3,2026-12-20T08:46:54+01:00,audio_on,,100,nominal
+0.5,2026-12-20T08:46:54+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,100,nominal
+2.3,2026-12-20T08:46:56+01:00,capture_on,watching,100,nominal
+13.0,2026-12-20T08:47:07+01:00,batter,none,100,nominal
+17.0,2026-12-20T08:47:11+01:00,watch_summary,stopped frames=437 peak=0.31 bestWins=0/8 thr=0.40,100,nominal
+17.0,2026-12-20T08:47:11+01:00,session_end,,100,nominal

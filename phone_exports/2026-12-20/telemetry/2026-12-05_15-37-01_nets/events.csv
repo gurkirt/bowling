@@ -1,0 +1,14 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-12-05T15:37:01+01:00,session_start,nets: Nets,10,nominal
+0.0,2026-12-05T15:37:01+01:00,capture_off,calibrating,10,nominal
+0.0,2026-12-05T15:37:01+01:00,capture_off,calibrating,10,nominal
+0.1,2026-12-05T15:37:01+01:00,camera_interrupted,reason 3,10,nominal
+0.1,2026-12-05T15:37:01+01:00,camera_start_failed,start,10,nominal
+0.1,2026-12-05T15:37:01+01:00,camera_interrupted,reason 3,10,nominal
+0.1,2026-12-05T15:37:01+01:00,camera_start_failed,start,10,nominal
+0.1,2026-12-05T15:37:01+01:00,camera_interrupted,reason 3,10,nominal
+0.1,2026-12-05T15:37:01+01:00,camera_start_failed,start,10,nominal
+0.1,2026-12-05T15:37:01+01:00,audio_on,,10,nominal
+0.2,2026-12-05T15:37:01+01:00,camera_interruption_ended,,10,nominal
+0.4,2026-12-05T15:37:01+01:00,audio_on,,10,nominal
+17.2,2026-12-05T15:37:18+01:00,session_end,,10,nominal

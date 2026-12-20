@@ -1,0 +1,33 @@
+{
+  "battery_drain_pct" : 0,
+  "battery_drain_pct_per_hour" : 0,
+  "battery_end_pct" : 100,
+  "battery_start_pct" : 100,
+  "clips_discarded" : 0,
+  "clips_saved" : 0,
+  "device" : "iPhone14,7",
+  "duration_s" : 27,
+  "end" : "2026-12-18T19:34:18+01:00",
+  "frames" : 1193,
+  "frames_dropped" : 70,
+  "inferences" : 443,
+  "ios" : "27.2.1",
+  "kind" : "nets",
+  "label" : "Home · Home",
+  "max_thermal" : "nominal",
+  "settings" : {
+    "cooldown_s" : 6,
+    "frame_rate" : "60 fps",
+    "post_trigger_s" : 3,
+    "pre_trigger_s" : 1.5,
+    "required" : 4,
+    "resolution" : "4K UHD",
+    "score_threshold" : 0.40000000000000002,
+    "window" : 8
+  },
+  "start" : "2026-12-18T19:33:50+01:00",
+  "thermal_seconds" : {
+    "nominal" : 27
+  },
+  "triggers" : 1
+}

@@ -1,0 +1,1145 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-12-20T10:29:33+01:00,session_start,nets: 20 Dec,85,nominal
+0.0,2026-12-20T10:29:33+01:00,capture_on,watching,85,nominal
+0.3,2026-12-20T10:29:34+01:00,audio_on,,85,nominal
+0.3,2026-12-20T10:29:34+01:00,writer_ready,17ms 1080x1920 875704438 60fps Standard audio=true,85,nominal
+8.9,2026-12-20T10:29:42+01:00,near_miss,wins=3/8 peak=0.77 thr=0.40,85,nominal
+9.0,2026-12-20T10:29:42+01:00,model_trigger,wins=4/8 peak=0.77 thr=0.40,85,nominal
+9.0,2026-12-20T10:29:42+01:00,trigger,,85,nominal
+9.0,2026-12-20T10:29:42+01:00,capture_off,recording,85,nominal
+12.0,2026-12-20T10:29:45+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,85,nominal
+12.0,2026-12-20T10:29:45+01:00,capture_off,cooldown,85,nominal
+12.0,2026-12-20T10:29:45+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,85,nominal
+18.0,2026-12-20T10:29:51+01:00,capture_on,watching,85,nominal
+22.2,2026-12-20T10:29:56+01:00,near_miss,wins=3/8 peak=0.54 thr=0.40,85,nominal
+22.2,2026-12-20T10:29:56+01:00,model_trigger,wins=4/8 peak=0.54 thr=0.40,85,nominal
+22.2,2026-12-20T10:29:56+01:00,trigger,,85,nominal
+22.3,2026-12-20T10:29:56+01:00,capture_off,recording,85,nominal
+24.3,2026-12-20T10:29:58+01:00,capture_off,paused,85,nominal
+28.6,2026-12-20T10:30:02+01:00,clip_watchdog,closing early,85,nominal
+28.6,2026-12-20T10:30:02+01:00,clip_saved,pre=90 post=123 written=213 failed=0 maxQueue=90 setup=0ms audio=154 audioFailed=0,85,nominal
+198.0,2026-12-20T10:32:51+01:00,capture_on,watching,85,nominal
+198.2,2026-12-20T10:32:52+01:00,writer_ready,20ms 1080x1920 875704438 60fps Standard audio=true,85,nominal
+216.1,2026-12-20T10:33:10+01:00,battery_level,80,80,nominal
+243.2,2026-12-20T10:33:37+01:00,near_miss,wins=3/8 peak=0.86 thr=0.40,80,nominal
+243.2,2026-12-20T10:33:37+01:00,model_trigger,wins=4/8 peak=0.86 thr=0.40,80,nominal
+243.2,2026-12-20T10:33:37+01:00,trigger,,80,nominal
+243.2,2026-12-20T10:33:37+01:00,capture_off,recording,80,nominal
+246.2,2026-12-20T10:33:40+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+246.3,2026-12-20T10:33:40+01:00,capture_off,cooldown,80,nominal
+246.3,2026-12-20T10:33:40+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+252.3,2026-12-20T10:33:46+01:00,capture_on,watching,80,nominal
+267.5,2026-12-20T10:34:01+01:00,near_miss,wins=3/8 peak=0.77 thr=0.40,80,nominal
+267.5,2026-12-20T10:34:01+01:00,model_trigger,wins=4/8 peak=0.77 thr=0.40,80,nominal
+267.5,2026-12-20T10:34:01+01:00,trigger,,80,nominal
+267.5,2026-12-20T10:34:01+01:00,capture_off,recording,80,nominal
+270.5,2026-12-20T10:34:04+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+270.6,2026-12-20T10:34:04+01:00,capture_off,cooldown,80,nominal
+270.6,2026-12-20T10:34:04+01:00,writer_ready,23ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+276.6,2026-12-20T10:34:10+01:00,capture_on,watching,80,nominal
+278.6,2026-12-20T10:34:12+01:00,near_miss,wins=3/8 peak=0.79 thr=0.40,80,nominal
+278.6,2026-12-20T10:34:12+01:00,model_trigger,wins=4/8 peak=0.79 thr=0.40,80,nominal
+278.6,2026-12-20T10:34:12+01:00,trigger,,80,nominal
+278.6,2026-12-20T10:34:12+01:00,capture_off,recording,80,nominal
+281.7,2026-12-20T10:34:15+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+281.7,2026-12-20T10:34:15+01:00,capture_off,cooldown,80,nominal
+281.7,2026-12-20T10:34:15+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+287.7,2026-12-20T10:34:21+01:00,capture_on,watching,80,nominal
+297.1,2026-12-20T10:34:30+01:00,near_miss,wins=3/8 peak=0.76 thr=0.40,80,nominal
+297.1,2026-12-20T10:34:30+01:00,model_trigger,wins=4/8 peak=0.80 thr=0.40,80,nominal
+297.1,2026-12-20T10:34:30+01:00,trigger,,80,nominal
+297.1,2026-12-20T10:34:30+01:00,capture_off,recording,80,nominal
+300.1,2026-12-20T10:34:34+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+300.2,2026-12-20T10:34:34+01:00,capture_off,cooldown,80,nominal
+300.2,2026-12-20T10:34:34+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+306.2,2026-12-20T10:34:40+01:00,capture_on,watching,80,nominal
+311.6,2026-12-20T10:34:45+01:00,near_miss,wins=3/8 peak=0.84 thr=0.40,80,nominal
+311.6,2026-12-20T10:34:45+01:00,model_trigger,wins=4/8 peak=0.84 thr=0.40,80,nominal
+311.6,2026-12-20T10:34:45+01:00,trigger,,80,nominal
+311.6,2026-12-20T10:34:45+01:00,capture_off,recording,80,nominal
+314.7,2026-12-20T10:34:48+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+314.7,2026-12-20T10:34:48+01:00,capture_off,cooldown,80,nominal
+314.7,2026-12-20T10:34:48+01:00,writer_ready,42ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+320.7,2026-12-20T10:34:54+01:00,capture_on,watching,80,nominal
+328.0,2026-12-20T10:35:01+01:00,near_miss,wins=3/8 peak=0.72 thr=0.40,80,nominal
+328.1,2026-12-20T10:35:01+01:00,model_trigger,wins=4/8 peak=0.89 thr=0.40,80,nominal
+328.1,2026-12-20T10:35:01+01:00,trigger,,80,nominal
+328.1,2026-12-20T10:35:01+01:00,capture_off,recording,80,nominal
+331.1,2026-12-20T10:35:04+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+331.1,2026-12-20T10:35:05+01:00,capture_off,cooldown,80,nominal
+331.2,2026-12-20T10:35:05+01:00,writer_ready,39ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+337.1,2026-12-20T10:35:11+01:00,capture_on,watching,80,nominal
+339.4,2026-12-20T10:35:13+01:00,near_miss,wins=3/8 peak=0.85 thr=0.40,80,nominal
+339.4,2026-12-20T10:35:13+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,80,nominal
+339.4,2026-12-20T10:35:13+01:00,trigger,,80,nominal
+339.5,2026-12-20T10:35:13+01:00,capture_off,recording,80,nominal
+342.5,2026-12-20T10:35:16+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,80,nominal
+342.5,2026-12-20T10:35:16+01:00,capture_off,cooldown,80,nominal
+342.5,2026-12-20T10:35:16+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+348.5,2026-12-20T10:35:22+01:00,capture_on,watching,80,nominal
+352.6,2026-12-20T10:35:26+01:00,near_miss,wins=3/8 peak=0.61 thr=0.40,80,nominal
+352.6,2026-12-20T10:35:26+01:00,model_trigger,wins=4/8 peak=0.68 thr=0.40,80,nominal
+352.6,2026-12-20T10:35:26+01:00,trigger,,80,nominal
+352.6,2026-12-20T10:35:26+01:00,capture_off,recording,80,nominal
+355.7,2026-12-20T10:35:29+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+355.7,2026-12-20T10:35:29+01:00,capture_off,cooldown,80,nominal
+355.7,2026-12-20T10:35:29+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+361.7,2026-12-20T10:35:35+01:00,capture_on,watching,80,nominal
+370.7,2026-12-20T10:35:44+01:00,near_miss,wins=3/8 peak=0.85 thr=0.40,80,nominal
+370.7,2026-12-20T10:35:44+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,80,nominal
+370.7,2026-12-20T10:35:44+01:00,trigger,,80,nominal
+370.7,2026-12-20T10:35:44+01:00,capture_off,recording,80,nominal
+373.8,2026-12-20T10:35:47+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+373.8,2026-12-20T10:35:47+01:00,capture_off,cooldown,80,nominal
+373.8,2026-12-20T10:35:47+01:00,writer_ready,39ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+379.8,2026-12-20T10:35:53+01:00,capture_on,watching,80,nominal
+387.8,2026-12-20T10:36:01+01:00,near_miss,wins=3/8 peak=0.69 thr=0.40,80,nominal
+387.8,2026-12-20T10:36:01+01:00,model_trigger,wins=4/8 peak=0.69 thr=0.40,80,nominal
+387.8,2026-12-20T10:36:01+01:00,trigger,,80,nominal
+387.8,2026-12-20T10:36:01+01:00,capture_off,recording,80,nominal
+390.8,2026-12-20T10:36:04+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+390.9,2026-12-20T10:36:04+01:00,capture_off,cooldown,80,nominal
+390.9,2026-12-20T10:36:04+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+396.9,2026-12-20T10:36:10+01:00,capture_on,watching,80,nominal
+398.0,2026-12-20T10:36:11+01:00,near_miss,wins=3/8 peak=0.81 thr=0.40,80,nominal
+398.0,2026-12-20T10:36:11+01:00,model_trigger,wins=4/8 peak=0.81 thr=0.40,80,nominal
+398.0,2026-12-20T10:36:11+01:00,trigger,,80,nominal
+398.0,2026-12-20T10:36:11+01:00,capture_off,recording,80,nominal
+401.0,2026-12-20T10:36:14+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,80,nominal
+401.1,2026-12-20T10:36:14+01:00,capture_off,cooldown,80,nominal
+401.1,2026-12-20T10:36:14+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+407.1,2026-12-20T10:36:20+01:00,capture_on,watching,80,nominal
+410.4,2026-12-20T10:36:24+01:00,near_miss,wins=3/8 peak=0.82 thr=0.40,80,nominal
+410.5,2026-12-20T10:36:24+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,80,nominal
+410.5,2026-12-20T10:36:24+01:00,trigger,,80,nominal
+410.5,2026-12-20T10:36:24+01:00,capture_off,recording,80,nominal
+413.5,2026-12-20T10:36:27+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+413.5,2026-12-20T10:36:27+01:00,capture_off,cooldown,80,nominal
+413.5,2026-12-20T10:36:27+01:00,writer_ready,39ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+419.5,2026-12-20T10:36:33+01:00,capture_on,watching,80,nominal
+422.9,2026-12-20T10:36:36+01:00,near_miss,wins=3/8 peak=0.82 thr=0.40,80,nominal
+422.9,2026-12-20T10:36:36+01:00,model_trigger,wins=4/8 peak=0.86 thr=0.40,80,nominal
+422.9,2026-12-20T10:36:36+01:00,trigger,,80,nominal
+423.0,2026-12-20T10:36:36+01:00,capture_off,recording,80,nominal
+426.0,2026-12-20T10:36:39+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+426.0,2026-12-20T10:36:39+01:00,capture_off,cooldown,80,nominal
+426.0,2026-12-20T10:36:39+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+432.0,2026-12-20T10:36:45+01:00,capture_on,watching,80,nominal
+435.9,2026-12-20T10:36:49+01:00,near_miss,wins=3/8 peak=0.70 thr=0.40,80,nominal
+436.0,2026-12-20T10:36:49+01:00,model_trigger,wins=4/8 peak=0.79 thr=0.40,80,nominal
+436.0,2026-12-20T10:36:49+01:00,trigger,,80,nominal
+436.0,2026-12-20T10:36:49+01:00,capture_off,recording,80,nominal
+439.0,2026-12-20T10:36:52+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+439.1,2026-12-20T10:36:52+01:00,capture_off,cooldown,80,nominal
+439.1,2026-12-20T10:36:52+01:00,writer_ready,40ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+445.0,2026-12-20T10:36:58+01:00,capture_on,watching,80,nominal
+451.4,2026-12-20T10:37:05+01:00,near_miss,wins=3/8 peak=0.87 thr=0.40,80,nominal
+451.5,2026-12-20T10:37:05+01:00,model_trigger,wins=4/8 peak=0.87 thr=0.40,80,nominal
+451.5,2026-12-20T10:37:05+01:00,trigger,,80,nominal
+451.5,2026-12-20T10:37:05+01:00,capture_off,recording,80,nominal
+454.5,2026-12-20T10:37:08+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+454.5,2026-12-20T10:37:08+01:00,capture_off,cooldown,80,nominal
+454.5,2026-12-20T10:37:08+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+460.5,2026-12-20T10:37:14+01:00,capture_on,watching,80,nominal
+474.3,2026-12-20T10:37:28+01:00,near_miss,wins=3/8 peak=0.79 thr=0.40,80,nominal
+474.3,2026-12-20T10:37:28+01:00,model_trigger,wins=4/8 peak=0.79 thr=0.40,80,nominal
+474.3,2026-12-20T10:37:28+01:00,trigger,,80,nominal
+474.4,2026-12-20T10:37:28+01:00,capture_off,recording,80,nominal
+477.4,2026-12-20T10:37:31+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+477.4,2026-12-20T10:37:31+01:00,capture_off,cooldown,80,nominal
+477.4,2026-12-20T10:37:31+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+483.4,2026-12-20T10:37:37+01:00,capture_on,watching,80,nominal
+485.6,2026-12-20T10:37:39+01:00,near_miss,wins=3/8 peak=0.83 thr=0.40,80,nominal
+485.6,2026-12-20T10:37:39+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,80,nominal
+485.6,2026-12-20T10:37:39+01:00,trigger,,80,nominal
+485.7,2026-12-20T10:37:39+01:00,capture_off,recording,80,nominal
+488.7,2026-12-20T10:37:42+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+488.7,2026-12-20T10:37:42+01:00,capture_off,cooldown,80,nominal
+488.7,2026-12-20T10:37:42+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+494.7,2026-12-20T10:37:48+01:00,capture_on,watching,80,nominal
+500.0,2026-12-20T10:37:53+01:00,near_miss,wins=3/8 peak=0.74 thr=0.40,80,nominal
+500.0,2026-12-20T10:37:53+01:00,model_trigger,wins=4/8 peak=0.74 thr=0.40,80,nominal
+500.0,2026-12-20T10:37:53+01:00,trigger,,80,nominal
+500.0,2026-12-20T10:37:53+01:00,capture_off,recording,80,nominal
+503.0,2026-12-20T10:37:56+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+503.1,2026-12-20T10:37:56+01:00,capture_off,cooldown,80,nominal
+503.1,2026-12-20T10:37:56+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+509.1,2026-12-20T10:38:02+01:00,capture_on,watching,80,nominal
+524.3,2026-12-20T10:38:18+01:00,near_miss,wins=3/8 peak=0.84 thr=0.40,80,nominal
+524.4,2026-12-20T10:38:18+01:00,model_trigger,wins=4/8 peak=0.84 thr=0.40,80,nominal
+524.4,2026-12-20T10:38:18+01:00,trigger,,80,nominal
+524.4,2026-12-20T10:38:18+01:00,capture_off,recording,80,nominal
+527.4,2026-12-20T10:38:21+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+527.4,2026-12-20T10:38:21+01:00,capture_off,cooldown,80,nominal
+527.4,2026-12-20T10:38:21+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+533.4,2026-12-20T10:38:27+01:00,capture_on,watching,80,nominal
+566.1,2026-12-20T10:38:59+01:00,near_miss,wins=3/8 peak=0.74 thr=0.40,80,nominal
+566.1,2026-12-20T10:38:59+01:00,model_trigger,wins=4/8 peak=0.75 thr=0.40,80,nominal
+566.1,2026-12-20T10:38:59+01:00,trigger,,80,nominal
+566.1,2026-12-20T10:38:59+01:00,capture_off,recording,80,nominal
+569.1,2026-12-20T10:39:03+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+569.2,2026-12-20T10:39:03+01:00,capture_off,cooldown,80,nominal
+569.2,2026-12-20T10:39:03+01:00,writer_ready,39ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+575.2,2026-12-20T10:39:09+01:00,capture_on,watching,80,nominal
+578.2,2026-12-20T10:39:12+01:00,near_miss,wins=3/8 peak=0.84 thr=0.40,80,nominal
+578.2,2026-12-20T10:39:12+01:00,model_trigger,wins=4/8 peak=0.84 thr=0.40,80,nominal
+578.2,2026-12-20T10:39:12+01:00,trigger,,80,nominal
+578.3,2026-12-20T10:39:12+01:00,capture_off,recording,80,nominal
+581.3,2026-12-20T10:39:15+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+581.3,2026-12-20T10:39:15+01:00,capture_off,cooldown,80,nominal
+581.3,2026-12-20T10:39:15+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+587.3,2026-12-20T10:39:21+01:00,capture_on,watching,80,nominal
+598.2,2026-12-20T10:39:32+01:00,near_miss,wins=3/8 peak=0.78 thr=0.40,80,nominal
+598.3,2026-12-20T10:39:32+01:00,model_trigger,wins=4/8 peak=0.78 thr=0.40,80,nominal
+598.3,2026-12-20T10:39:32+01:00,trigger,,80,nominal
+598.3,2026-12-20T10:39:32+01:00,capture_off,recording,80,nominal
+601.3,2026-12-20T10:39:35+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+601.3,2026-12-20T10:39:35+01:00,capture_off,cooldown,80,nominal
+601.3,2026-12-20T10:39:35+01:00,writer_ready,21ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+607.3,2026-12-20T10:39:41+01:00,capture_on,watching,80,nominal
+612.4,2026-12-20T10:39:46+01:00,near_miss,wins=3/8 peak=0.86 thr=0.40,80,nominal
+612.4,2026-12-20T10:39:46+01:00,model_trigger,wins=4/8 peak=0.86 thr=0.40,80,nominal
+612.4,2026-12-20T10:39:46+01:00,trigger,,80,nominal
+612.4,2026-12-20T10:39:46+01:00,capture_off,recording,80,nominal
+615.5,2026-12-20T10:39:49+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+615.5,2026-12-20T10:39:49+01:00,capture_off,cooldown,80,nominal
+615.5,2026-12-20T10:39:49+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+621.5,2026-12-20T10:39:55+01:00,capture_on,watching,80,nominal
+631.1,2026-12-20T10:40:04+01:00,near_miss,wins=3/8 peak=0.75 thr=0.40,80,nominal
+631.1,2026-12-20T10:40:05+01:00,model_trigger,wins=4/8 peak=0.78 thr=0.40,80,nominal
+631.1,2026-12-20T10:40:05+01:00,trigger,,80,nominal
+631.2,2026-12-20T10:40:05+01:00,capture_off,recording,80,nominal
+634.2,2026-12-20T10:40:08+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+634.2,2026-12-20T10:40:08+01:00,capture_off,cooldown,80,nominal
+634.2,2026-12-20T10:40:08+01:00,writer_ready,38ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+640.2,2026-12-20T10:40:14+01:00,capture_on,watching,80,nominal
+651.2,2026-12-20T10:40:25+01:00,near_miss,wins=3/8 peak=0.89 thr=0.40,80,nominal
+651.3,2026-12-20T10:40:25+01:00,model_trigger,wins=4/8 peak=0.89 thr=0.40,80,nominal
+651.3,2026-12-20T10:40:25+01:00,trigger,,80,nominal
+651.3,2026-12-20T10:40:25+01:00,capture_off,recording,80,nominal
+654.3,2026-12-20T10:40:28+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+654.3,2026-12-20T10:40:28+01:00,capture_off,cooldown,80,nominal
+654.4,2026-12-20T10:40:28+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+660.4,2026-12-20T10:40:34+01:00,capture_on,watching,80,nominal
+666.2,2026-12-20T10:40:40+01:00,near_miss,wins=3/8 peak=0.81 thr=0.40,80,nominal
+666.2,2026-12-20T10:40:40+01:00,model_trigger,wins=4/8 peak=0.81 thr=0.40,80,nominal
+666.2,2026-12-20T10:40:40+01:00,trigger,,80,nominal
+666.2,2026-12-20T10:40:40+01:00,capture_off,recording,80,nominal
+669.2,2026-12-20T10:40:43+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+669.3,2026-12-20T10:40:43+01:00,capture_off,cooldown,80,nominal
+669.3,2026-12-20T10:40:43+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+675.3,2026-12-20T10:40:49+01:00,capture_on,watching,80,nominal
+677.0,2026-12-20T10:40:50+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,80,nominal
+677.1,2026-12-20T10:40:50+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,80,nominal
+677.1,2026-12-20T10:40:50+01:00,trigger,,80,nominal
+677.1,2026-12-20T10:40:50+01:00,capture_off,recording,80,nominal
+680.1,2026-12-20T10:40:54+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+680.2,2026-12-20T10:40:54+01:00,capture_off,cooldown,80,nominal
+680.2,2026-12-20T10:40:54+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+686.2,2026-12-20T10:41:00+01:00,capture_on,watching,80,nominal
+688.7,2026-12-20T10:41:02+01:00,near_miss,wins=3/8 peak=0.67 thr=0.40,80,nominal
+688.8,2026-12-20T10:41:02+01:00,model_trigger,wins=4/8 peak=0.71 thr=0.40,80,nominal
+688.8,2026-12-20T10:41:02+01:00,trigger,,80,nominal
+688.8,2026-12-20T10:41:02+01:00,capture_off,recording,80,nominal
+691.8,2026-12-20T10:41:05+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+691.8,2026-12-20T10:41:05+01:00,capture_off,cooldown,80,nominal
+691.8,2026-12-20T10:41:05+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+697.8,2026-12-20T10:41:11+01:00,capture_on,watching,80,nominal
+708.7,2026-12-20T10:41:22+01:00,near_miss,wins=3/8 peak=0.62 thr=0.40,80,nominal
+708.7,2026-12-20T10:41:22+01:00,model_trigger,wins=4/8 peak=0.78 thr=0.40,80,nominal
+708.7,2026-12-20T10:41:22+01:00,trigger,,80,nominal
+708.8,2026-12-20T10:41:22+01:00,capture_off,recording,80,nominal
+711.8,2026-12-20T10:41:25+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+711.8,2026-12-20T10:41:25+01:00,capture_off,cooldown,80,nominal
+711.8,2026-12-20T10:41:25+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+717.8,2026-12-20T10:41:31+01:00,capture_on,watching,80,nominal
+726.9,2026-12-20T10:41:40+01:00,near_miss,wins=3/8 peak=0.82 thr=0.40,80,nominal
+727.0,2026-12-20T10:41:40+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,80,nominal
+727.0,2026-12-20T10:41:40+01:00,trigger,,80,nominal
+727.0,2026-12-20T10:41:40+01:00,capture_off,recording,80,nominal
+730.0,2026-12-20T10:41:43+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+730.0,2026-12-20T10:41:43+01:00,capture_off,cooldown,80,nominal
+730.0,2026-12-20T10:41:43+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+736.0,2026-12-20T10:41:49+01:00,capture_on,watching,80,nominal
+741.4,2026-12-20T10:41:55+01:00,near_miss,wins=3/8 peak=0.74 thr=0.40,80,nominal
+741.4,2026-12-20T10:41:55+01:00,model_trigger,wins=4/8 peak=0.90 thr=0.40,80,nominal
+741.4,2026-12-20T10:41:55+01:00,trigger,,80,nominal
+741.4,2026-12-20T10:41:55+01:00,capture_off,recording,80,nominal
+744.5,2026-12-20T10:41:58+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+744.5,2026-12-20T10:41:58+01:00,capture_off,cooldown,80,nominal
+744.5,2026-12-20T10:41:58+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+750.5,2026-12-20T10:42:04+01:00,capture_on,watching,80,nominal
+759.7,2026-12-20T10:42:13+01:00,near_miss,wins=3/8 peak=0.86 thr=0.40,80,nominal
+759.8,2026-12-20T10:42:13+01:00,model_trigger,wins=4/8 peak=0.86 thr=0.40,80,nominal
+759.8,2026-12-20T10:42:13+01:00,trigger,,80,nominal
+759.8,2026-12-20T10:42:13+01:00,capture_off,recording,80,nominal
+762.8,2026-12-20T10:42:16+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,80,nominal
+762.9,2026-12-20T10:42:16+01:00,capture_off,cooldown,80,nominal
+762.9,2026-12-20T10:42:16+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,80,nominal
+768.9,2026-12-20T10:42:22+01:00,capture_on,watching,80,nominal
+776.1,2026-12-20T10:42:29+01:00,near_miss,wins=3/8 peak=0.85 thr=0.40,80,nominal
+776.1,2026-12-20T10:42:30+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,80,nominal
+776.1,2026-12-20T10:42:30+01:00,trigger,,80,nominal
+776.2,2026-12-20T10:42:30+01:00,capture_off,recording,80,nominal
+777.2,2026-12-20T10:42:31+01:00,battery_level,75,75,nominal
+779.2,2026-12-20T10:42:33+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+779.2,2026-12-20T10:42:33+01:00,capture_off,cooldown,75,nominal
+779.2,2026-12-20T10:42:33+01:00,writer_ready,44ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+785.2,2026-12-20T10:42:39+01:00,capture_on,watching,75,nominal
+835.9,2026-12-20T10:43:29+01:00,near_miss,wins=3/8 peak=0.59 thr=0.40,75,nominal
+836.0,2026-12-20T10:43:29+01:00,model_trigger,wins=4/8 peak=0.76 thr=0.40,75,nominal
+836.0,2026-12-20T10:43:29+01:00,trigger,,75,nominal
+836.0,2026-12-20T10:43:29+01:00,capture_off,recording,75,nominal
+839.0,2026-12-20T10:43:32+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+839.0,2026-12-20T10:43:32+01:00,capture_off,cooldown,75,nominal
+839.1,2026-12-20T10:43:32+01:00,writer_ready,44ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+845.0,2026-12-20T10:43:38+01:00,capture_on,watching,75,nominal
+852.9,2026-12-20T10:43:46+01:00,near_miss,wins=3/8 peak=0.70 thr=0.40,75,nominal
+852.9,2026-12-20T10:43:46+01:00,model_trigger,wins=4/8 peak=0.73 thr=0.40,75,nominal
+852.9,2026-12-20T10:43:46+01:00,trigger,,75,nominal
+852.9,2026-12-20T10:43:46+01:00,capture_off,recording,75,nominal
+855.9,2026-12-20T10:43:49+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+855.9,2026-12-20T10:43:49+01:00,capture_off,cooldown,75,nominal
+856.0,2026-12-20T10:43:49+01:00,writer_ready,40ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+862.0,2026-12-20T10:43:55+01:00,capture_on,watching,75,nominal
+878.4,2026-12-20T10:44:12+01:00,near_miss,wins=3/8 peak=0.69 thr=0.40,75,nominal
+878.4,2026-12-20T10:44:12+01:00,model_trigger,wins=4/8 peak=0.70 thr=0.40,75,nominal
+878.4,2026-12-20T10:44:12+01:00,trigger,,75,nominal
+878.4,2026-12-20T10:44:12+01:00,capture_off,recording,75,nominal
+881.4,2026-12-20T10:44:15+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+881.5,2026-12-20T10:44:15+01:00,capture_off,cooldown,75,nominal
+881.5,2026-12-20T10:44:15+01:00,writer_ready,28ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+887.5,2026-12-20T10:44:21+01:00,capture_on,watching,75,nominal
+892.7,2026-12-20T10:44:26+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,75,nominal
+892.7,2026-12-20T10:44:26+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,75,nominal
+892.7,2026-12-20T10:44:26+01:00,trigger,,75,nominal
+892.7,2026-12-20T10:44:26+01:00,capture_off,recording,75,nominal
+895.8,2026-12-20T10:44:29+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+895.8,2026-12-20T10:44:29+01:00,capture_off,cooldown,75,nominal
+895.8,2026-12-20T10:44:29+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+901.8,2026-12-20T10:44:35+01:00,capture_on,watching,75,nominal
+907.6,2026-12-20T10:44:41+01:00,near_miss,wins=3/8 peak=0.75 thr=0.40,75,nominal
+907.6,2026-12-20T10:44:41+01:00,model_trigger,wins=4/8 peak=0.75 thr=0.40,75,nominal
+907.6,2026-12-20T10:44:41+01:00,trigger,,75,nominal
+907.6,2026-12-20T10:44:41+01:00,capture_off,recording,75,nominal
+910.7,2026-12-20T10:44:44+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+910.7,2026-12-20T10:44:44+01:00,capture_off,cooldown,75,nominal
+910.7,2026-12-20T10:44:44+01:00,writer_ready,38ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+916.7,2026-12-20T10:44:50+01:00,capture_on,watching,75,nominal
+921.4,2026-12-20T10:44:55+01:00,near_miss,wins=3/8 peak=0.76 thr=0.40,75,nominal
+921.4,2026-12-20T10:44:55+01:00,model_trigger,wins=4/8 peak=0.76 thr=0.40,75,nominal
+921.4,2026-12-20T10:44:55+01:00,trigger,,75,nominal
+921.5,2026-12-20T10:44:55+01:00,capture_off,recording,75,nominal
+924.5,2026-12-20T10:44:58+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+924.5,2026-12-20T10:44:58+01:00,capture_off,cooldown,75,nominal
+924.5,2026-12-20T10:44:58+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+930.5,2026-12-20T10:45:04+01:00,capture_on,watching,75,nominal
+947.9,2026-12-20T10:45:21+01:00,near_miss,wins=3/8 peak=0.76 thr=0.40,75,nominal
+947.9,2026-12-20T10:45:21+01:00,model_trigger,wins=4/8 peak=0.76 thr=0.40,75,nominal
+947.9,2026-12-20T10:45:21+01:00,trigger,,75,nominal
+948.0,2026-12-20T10:45:21+01:00,capture_off,recording,75,nominal
+951.0,2026-12-20T10:45:24+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+951.0,2026-12-20T10:45:24+01:00,capture_off,cooldown,75,nominal
+951.0,2026-12-20T10:45:24+01:00,writer_ready,28ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+957.0,2026-12-20T10:45:30+01:00,capture_on,watching,75,nominal
+957.1,2026-12-20T10:45:31+01:00,near_miss,wins=3/8 peak=0.83 thr=0.40,75,nominal
+957.4,2026-12-20T10:45:31+01:00,model_trigger,wins=6/8 peak=0.83 thr=0.40,75,nominal
+957.4,2026-12-20T10:45:31+01:00,trigger,,75,nominal
+957.4,2026-12-20T10:45:31+01:00,capture_off,recording,75,nominal
+960.4,2026-12-20T10:45:34+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+960.4,2026-12-20T10:45:34+01:00,capture_off,cooldown,75,nominal
+960.4,2026-12-20T10:45:34+01:00,writer_ready,30ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+966.4,2026-12-20T10:45:40+01:00,capture_on,watching,75,nominal
+974.2,2026-12-20T10:45:48+01:00,near_miss,wins=3/8 peak=0.71 thr=0.40,75,nominal
+974.2,2026-12-20T10:45:48+01:00,model_trigger,wins=4/8 peak=0.71 thr=0.40,75,nominal
+974.2,2026-12-20T10:45:48+01:00,trigger,,75,nominal
+974.2,2026-12-20T10:45:48+01:00,capture_off,recording,75,nominal
+977.3,2026-12-20T10:45:51+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,75,nominal
+977.3,2026-12-20T10:45:51+01:00,capture_off,cooldown,75,nominal
+977.3,2026-12-20T10:45:51+01:00,writer_ready,39ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+983.3,2026-12-20T10:45:57+01:00,capture_on,watching,75,nominal
+1005.1,2026-12-20T10:46:18+01:00,near_miss,wins=3/8 peak=0.87 thr=0.40,75,nominal
+1005.1,2026-12-20T10:46:19+01:00,model_trigger,wins=4/8 peak=0.87 thr=0.40,75,nominal
+1005.1,2026-12-20T10:46:19+01:00,trigger,,75,nominal
+1005.2,2026-12-20T10:46:19+01:00,capture_off,recording,75,nominal
+1008.2,2026-12-20T10:46:22+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1008.2,2026-12-20T10:46:22+01:00,capture_off,cooldown,75,nominal
+1008.2,2026-12-20T10:46:22+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1014.2,2026-12-20T10:46:28+01:00,capture_on,watching,75,nominal
+1015.1,2026-12-20T10:46:28+01:00,near_miss,wins=3/8 peak=0.61 thr=0.40,75,nominal
+1015.1,2026-12-20T10:46:28+01:00,model_trigger,wins=4/8 peak=0.67 thr=0.40,75,nominal
+1015.1,2026-12-20T10:46:28+01:00,trigger,,75,nominal
+1015.1,2026-12-20T10:46:28+01:00,capture_off,recording,75,nominal
+1018.1,2026-12-20T10:46:32+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1018.2,2026-12-20T10:46:32+01:00,capture_off,cooldown,75,nominal
+1018.2,2026-12-20T10:46:32+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1024.2,2026-12-20T10:46:38+01:00,capture_on,watching,75,nominal
+1036.8,2026-12-20T10:46:50+01:00,near_miss,wins=3/8 peak=0.66 thr=0.40,75,nominal
+1036.8,2026-12-20T10:46:50+01:00,model_trigger,wins=4/8 peak=0.86 thr=0.40,75,nominal
+1036.8,2026-12-20T10:46:50+01:00,trigger,,75,nominal
+1036.8,2026-12-20T10:46:50+01:00,capture_off,recording,75,nominal
+1039.8,2026-12-20T10:46:53+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,75,nominal
+1039.9,2026-12-20T10:46:53+01:00,capture_off,cooldown,75,nominal
+1039.9,2026-12-20T10:46:53+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1045.9,2026-12-20T10:46:59+01:00,capture_on,watching,75,nominal
+1052.1,2026-12-20T10:47:05+01:00,near_miss,wins=3/8 peak=0.71 thr=0.40,75,nominal
+1052.1,2026-12-20T10:47:05+01:00,model_trigger,wins=4/8 peak=0.71 thr=0.40,75,nominal
+1052.1,2026-12-20T10:47:05+01:00,trigger,,75,nominal
+1052.1,2026-12-20T10:47:05+01:00,capture_off,recording,75,nominal
+1055.2,2026-12-20T10:47:09+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1055.2,2026-12-20T10:47:09+01:00,capture_off,cooldown,75,nominal
+1055.2,2026-12-20T10:47:09+01:00,writer_ready,26ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1061.2,2026-12-20T10:47:15+01:00,capture_on,watching,75,nominal
+1063.6,2026-12-20T10:47:17+01:00,near_miss,wins=3/8 peak=0.80 thr=0.40,75,nominal
+1063.7,2026-12-20T10:47:17+01:00,model_trigger,wins=4/8 peak=0.82 thr=0.40,75,nominal
+1063.7,2026-12-20T10:47:17+01:00,trigger,,75,nominal
+1063.7,2026-12-20T10:47:17+01:00,capture_off,recording,75,nominal
+1066.7,2026-12-20T10:47:20+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1066.8,2026-12-20T10:47:20+01:00,capture_off,cooldown,75,nominal
+1066.8,2026-12-20T10:47:20+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1072.8,2026-12-20T10:47:26+01:00,capture_on,watching,75,nominal
+1082.1,2026-12-20T10:47:35+01:00,near_miss,wins=3/8 peak=0.79 thr=0.40,75,nominal
+1082.1,2026-12-20T10:47:35+01:00,model_trigger,wins=4/8 peak=0.79 thr=0.40,75,nominal
+1082.1,2026-12-20T10:47:35+01:00,trigger,,75,nominal
+1082.1,2026-12-20T10:47:36+01:00,capture_off,recording,75,nominal
+1085.2,2026-12-20T10:47:39+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1085.2,2026-12-20T10:47:39+01:00,capture_off,cooldown,75,nominal
+1085.2,2026-12-20T10:47:39+01:00,writer_ready,38ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1091.2,2026-12-20T10:47:45+01:00,capture_on,watching,75,nominal
+1096.1,2026-12-20T10:47:49+01:00,near_miss,wins=3/8 peak=0.87 thr=0.40,75,nominal
+1096.1,2026-12-20T10:47:49+01:00,model_trigger,wins=4/8 peak=0.89 thr=0.40,75,nominal
+1096.1,2026-12-20T10:47:49+01:00,trigger,,75,nominal
+1096.1,2026-12-20T10:47:50+01:00,capture_off,recording,75,nominal
+1099.2,2026-12-20T10:47:53+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1099.2,2026-12-20T10:47:53+01:00,capture_off,cooldown,75,nominal
+1099.2,2026-12-20T10:47:53+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1105.2,2026-12-20T10:47:59+01:00,capture_on,watching,75,nominal
+1107.3,2026-12-20T10:48:01+01:00,near_miss,wins=3/8 peak=0.67 thr=0.40,75,nominal
+1107.3,2026-12-20T10:48:01+01:00,model_trigger,wins=4/8 peak=0.67 thr=0.40,75,nominal
+1107.3,2026-12-20T10:48:01+01:00,trigger,,75,nominal
+1107.3,2026-12-20T10:48:01+01:00,capture_off,recording,75,nominal
+1110.3,2026-12-20T10:48:04+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1110.4,2026-12-20T10:48:04+01:00,capture_off,cooldown,75,nominal
+1110.4,2026-12-20T10:48:04+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1116.4,2026-12-20T10:48:10+01:00,capture_on,watching,75,nominal
+1133.0,2026-12-20T10:48:26+01:00,near_miss,wins=3/8 peak=0.75 thr=0.40,75,nominal
+1133.0,2026-12-20T10:48:26+01:00,model_trigger,wins=4/8 peak=0.75 thr=0.40,75,nominal
+1133.0,2026-12-20T10:48:26+01:00,trigger,,75,nominal
+1133.0,2026-12-20T10:48:26+01:00,capture_off,recording,75,nominal
+1136.0,2026-12-20T10:48:29+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1136.1,2026-12-20T10:48:29+01:00,capture_off,cooldown,75,nominal
+1136.1,2026-12-20T10:48:29+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1142.1,2026-12-20T10:48:35+01:00,capture_on,watching,75,nominal
+1142.8,2026-12-20T10:48:36+01:00,near_miss,wins=3/8 peak=0.69 thr=0.40,75,nominal
+1142.9,2026-12-20T10:48:36+01:00,model_trigger,wins=4/8 peak=0.74 thr=0.40,75,nominal
+1142.9,2026-12-20T10:48:36+01:00,trigger,,75,nominal
+1142.9,2026-12-20T10:48:36+01:00,capture_off,recording,75,nominal
+1145.9,2026-12-20T10:48:39+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1145.9,2026-12-20T10:48:39+01:00,capture_off,cooldown,75,nominal
+1145.9,2026-12-20T10:48:39+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1151.9,2026-12-20T10:48:45+01:00,capture_on,watching,75,nominal
+1158.0,2026-12-20T10:48:51+01:00,near_miss,wins=3/8 peak=0.63 thr=0.40,75,nominal
+1158.0,2026-12-20T10:48:51+01:00,model_trigger,wins=4/8 peak=0.63 thr=0.40,75,nominal
+1158.0,2026-12-20T10:48:51+01:00,trigger,,75,nominal
+1158.0,2026-12-20T10:48:51+01:00,capture_off,recording,75,nominal
+1161.1,2026-12-20T10:48:54+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1161.1,2026-12-20T10:48:54+01:00,capture_off,cooldown,75,nominal
+1161.1,2026-12-20T10:48:54+01:00,writer_ready,30ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1167.1,2026-12-20T10:49:00+01:00,capture_on,watching,75,nominal
+1171.4,2026-12-20T10:49:05+01:00,near_miss,wins=3/8 peak=0.89 thr=0.40,75,nominal
+1171.4,2026-12-20T10:49:05+01:00,model_trigger,wins=4/8 peak=0.89 thr=0.40,75,nominal
+1171.4,2026-12-20T10:49:05+01:00,trigger,,75,nominal
+1171.5,2026-12-20T10:49:05+01:00,capture_off,recording,75,nominal
+1174.5,2026-12-20T10:49:08+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1174.5,2026-12-20T10:49:08+01:00,capture_off,cooldown,75,nominal
+1174.5,2026-12-20T10:49:08+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1180.5,2026-12-20T10:49:14+01:00,capture_on,watching,75,nominal
+1188.5,2026-12-20T10:49:22+01:00,near_miss,wins=3/8 peak=0.76 thr=0.40,75,nominal
+1188.5,2026-12-20T10:49:22+01:00,model_trigger,wins=4/8 peak=0.76 thr=0.40,75,nominal
+1188.5,2026-12-20T10:49:22+01:00,trigger,,75,nominal
+1188.5,2026-12-20T10:49:22+01:00,capture_off,recording,75,nominal
+1191.6,2026-12-20T10:49:25+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1191.6,2026-12-20T10:49:25+01:00,capture_off,cooldown,75,nominal
+1191.6,2026-12-20T10:49:25+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1197.6,2026-12-20T10:49:31+01:00,capture_on,watching,75,nominal
+1199.7,2026-12-20T10:49:33+01:00,near_miss,wins=3/8 peak=0.82 thr=0.40,75,nominal
+1199.7,2026-12-20T10:49:33+01:00,model_trigger,wins=4/8 peak=0.82 thr=0.40,75,nominal
+1199.7,2026-12-20T10:49:33+01:00,trigger,,75,nominal
+1199.7,2026-12-20T10:49:33+01:00,capture_off,recording,75,nominal
+1202.7,2026-12-20T10:49:36+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1202.8,2026-12-20T10:49:36+01:00,capture_off,cooldown,75,nominal
+1202.8,2026-12-20T10:49:36+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1208.8,2026-12-20T10:49:42+01:00,capture_on,watching,75,nominal
+1225.3,2026-12-20T10:49:59+01:00,near_miss,wins=3/8 peak=0.81 thr=0.40,75,nominal
+1225.4,2026-12-20T10:49:59+01:00,model_trigger,wins=4/8 peak=0.81 thr=0.40,75,nominal
+1225.4,2026-12-20T10:49:59+01:00,trigger,,75,nominal
+1225.4,2026-12-20T10:49:59+01:00,capture_off,recording,75,nominal
+1228.4,2026-12-20T10:50:02+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1228.4,2026-12-20T10:50:02+01:00,capture_off,cooldown,75,nominal
+1228.4,2026-12-20T10:50:02+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1234.4,2026-12-20T10:50:08+01:00,capture_on,watching,75,nominal
+1241.2,2026-12-20T10:50:15+01:00,near_miss,wins=3/8 peak=0.85 thr=0.40,75,nominal
+1241.3,2026-12-20T10:50:15+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,75,nominal
+1241.3,2026-12-20T10:50:15+01:00,trigger,,75,nominal
+1241.3,2026-12-20T10:50:15+01:00,capture_off,recording,75,nominal
+1244.3,2026-12-20T10:50:18+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1244.3,2026-12-20T10:50:18+01:00,capture_off,cooldown,75,nominal
+1244.3,2026-12-20T10:50:18+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1250.3,2026-12-20T10:50:24+01:00,capture_on,watching,75,nominal
+1257.4,2026-12-20T10:50:31+01:00,near_miss,wins=3/8 peak=0.82 thr=0.40,75,nominal
+1257.4,2026-12-20T10:50:31+01:00,model_trigger,wins=4/8 peak=0.89 thr=0.40,75,nominal
+1257.4,2026-12-20T10:50:31+01:00,trigger,,75,nominal
+1257.4,2026-12-20T10:50:31+01:00,capture_off,recording,75,nominal
+1260.5,2026-12-20T10:50:34+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1260.5,2026-12-20T10:50:34+01:00,capture_off,cooldown,75,nominal
+1260.5,2026-12-20T10:50:34+01:00,writer_ready,26ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1266.5,2026-12-20T10:50:40+01:00,capture_on,watching,75,nominal
+1274.8,2026-12-20T10:50:48+01:00,near_miss,wins=3/8 peak=0.77 thr=0.40,75,nominal
+1274.8,2026-12-20T10:50:48+01:00,model_trigger,wins=4/8 peak=0.80 thr=0.40,75,nominal
+1274.8,2026-12-20T10:50:48+01:00,trigger,,75,nominal
+1274.8,2026-12-20T10:50:48+01:00,capture_off,recording,75,nominal
+1277.9,2026-12-20T10:50:51+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,75,nominal
+1277.9,2026-12-20T10:50:51+01:00,capture_off,cooldown,75,nominal
+1277.9,2026-12-20T10:50:51+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1283.9,2026-12-20T10:50:57+01:00,capture_on,watching,75,nominal
+1290.3,2026-12-20T10:51:04+01:00,near_miss,wins=3/8 peak=0.83 thr=0.40,75,nominal
+1290.3,2026-12-20T10:51:04+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,75,nominal
+1290.3,2026-12-20T10:51:04+01:00,trigger,,75,nominal
+1290.3,2026-12-20T10:51:04+01:00,capture_off,recording,75,nominal
+1293.4,2026-12-20T10:51:07+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1293.4,2026-12-20T10:51:07+01:00,capture_off,cooldown,75,nominal
+1293.4,2026-12-20T10:51:07+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1299.4,2026-12-20T10:51:13+01:00,capture_on,watching,75,nominal
+1305.1,2026-12-20T10:51:19+01:00,near_miss,wins=3/8 peak=0.84 thr=0.40,75,nominal
+1305.2,2026-12-20T10:51:19+01:00,model_trigger,wins=4/8 peak=0.84 thr=0.40,75,nominal
+1305.2,2026-12-20T10:51:19+01:00,trigger,,75,nominal
+1305.2,2026-12-20T10:51:19+01:00,capture_off,recording,75,nominal
+1308.2,2026-12-20T10:51:22+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1308.2,2026-12-20T10:51:22+01:00,capture_off,cooldown,75,nominal
+1308.3,2026-12-20T10:51:22+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1314.2,2026-12-20T10:51:28+01:00,capture_on,watching,75,nominal
+1321.8,2026-12-20T10:51:35+01:00,near_miss,wins=3/8 peak=0.83 thr=0.40,75,nominal
+1321.9,2026-12-20T10:51:35+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,75,nominal
+1321.9,2026-12-20T10:51:35+01:00,trigger,,75,nominal
+1321.9,2026-12-20T10:51:35+01:00,capture_off,recording,75,nominal
+1324.9,2026-12-20T10:51:38+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,75,nominal
+1324.9,2026-12-20T10:51:38+01:00,capture_off,cooldown,75,nominal
+1325.0,2026-12-20T10:51:38+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,75,nominal
+1331.0,2026-12-20T10:51:44+01:00,capture_on,watching,75,nominal
+1337.2,2026-12-20T10:51:51+01:00,battery_level,70,70,nominal
+1343.2,2026-12-20T10:51:57+01:00,near_miss,wins=3/8 peak=0.78 thr=0.40,70,nominal
+1343.2,2026-12-20T10:51:57+01:00,model_trigger,wins=4/8 peak=0.80 thr=0.40,70,nominal
+1343.2,2026-12-20T10:51:57+01:00,trigger,,70,nominal
+1343.2,2026-12-20T10:51:57+01:00,capture_off,recording,70,nominal
+1346.2,2026-12-20T10:52:00+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,70,nominal
+1346.3,2026-12-20T10:52:00+01:00,capture_off,cooldown,70,nominal
+1346.3,2026-12-20T10:52:00+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1352.3,2026-12-20T10:52:06+01:00,capture_on,watching,70,nominal
+1352.8,2026-12-20T10:52:06+01:00,near_miss,wins=3/8 peak=0.84 thr=0.40,70,nominal
+1352.8,2026-12-20T10:52:06+01:00,model_trigger,wins=4/8 peak=0.84 thr=0.40,70,nominal
+1352.8,2026-12-20T10:52:06+01:00,trigger,,70,nominal
+1352.9,2026-12-20T10:52:06+01:00,capture_off,recording,70,nominal
+1355.9,2026-12-20T10:52:09+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,70,nominal
+1355.9,2026-12-20T10:52:09+01:00,capture_off,cooldown,70,nominal
+1355.9,2026-12-20T10:52:09+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1361.9,2026-12-20T10:52:15+01:00,capture_on,watching,70,nominal
+1365.0,2026-12-20T10:52:18+01:00,near_miss,wins=3/8 peak=0.78 thr=0.40,70,nominal
+1365.0,2026-12-20T10:52:18+01:00,model_trigger,wins=4/8 peak=0.79 thr=0.40,70,nominal
+1365.0,2026-12-20T10:52:18+01:00,trigger,,70,nominal
+1365.0,2026-12-20T10:52:18+01:00,capture_off,recording,70,nominal
+1368.1,2026-12-20T10:52:21+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1368.1,2026-12-20T10:52:21+01:00,capture_off,cooldown,70,nominal
+1368.1,2026-12-20T10:52:21+01:00,writer_ready,43ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1374.1,2026-12-20T10:52:27+01:00,capture_on,watching,70,nominal
+1375.1,2026-12-20T10:52:28+01:00,near_miss,wins=3/8 peak=0.72 thr=0.40,70,nominal
+1375.1,2026-12-20T10:52:29+01:00,model_trigger,wins=4/8 peak=0.72 thr=0.40,70,nominal
+1375.1,2026-12-20T10:52:29+01:00,trigger,,70,nominal
+1375.1,2026-12-20T10:52:29+01:00,capture_off,recording,70,nominal
+1378.2,2026-12-20T10:52:32+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1378.2,2026-12-20T10:52:32+01:00,capture_off,cooldown,70,nominal
+1378.2,2026-12-20T10:52:32+01:00,writer_ready,29ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1384.2,2026-12-20T10:52:38+01:00,capture_on,watching,70,nominal
+1387.9,2026-12-20T10:52:41+01:00,near_miss,wins=3/8 peak=0.42 thr=0.40,70,nominal
+1389.8,2026-12-20T10:52:43+01:00,near_miss,wins=3/8 peak=0.70 thr=0.40,70,nominal
+1389.9,2026-12-20T10:52:43+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,70,nominal
+1389.9,2026-12-20T10:52:43+01:00,trigger,,70,nominal
+1389.9,2026-12-20T10:52:43+01:00,capture_off,recording,70,nominal
+1392.9,2026-12-20T10:52:46+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1393.0,2026-12-20T10:52:46+01:00,capture_off,cooldown,70,nominal
+1393.0,2026-12-20T10:52:46+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1399.0,2026-12-20T10:52:52+01:00,capture_on,watching,70,nominal
+1403.5,2026-12-20T10:52:57+01:00,near_miss,wins=3/8 peak=0.79 thr=0.40,70,nominal
+1403.6,2026-12-20T10:52:57+01:00,model_trigger,wins=4/8 peak=0.79 thr=0.40,70,nominal
+1403.6,2026-12-20T10:52:57+01:00,trigger,,70,nominal
+1403.6,2026-12-20T10:52:57+01:00,capture_off,recording,70,nominal
+1406.6,2026-12-20T10:53:00+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1406.7,2026-12-20T10:53:00+01:00,capture_off,cooldown,70,nominal
+1406.7,2026-12-20T10:53:00+01:00,writer_ready,29ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1412.7,2026-12-20T10:53:06+01:00,capture_on,watching,70,nominal
+1433.4,2026-12-20T10:53:27+01:00,near_miss,wins=3/8 peak=0.79 thr=0.40,70,nominal
+1433.5,2026-12-20T10:53:27+01:00,model_trigger,wins=4/8 peak=0.80 thr=0.40,70,nominal
+1433.5,2026-12-20T10:53:27+01:00,trigger,,70,nominal
+1433.5,2026-12-20T10:53:27+01:00,capture_off,recording,70,nominal
+1436.5,2026-12-20T10:53:30+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1436.6,2026-12-20T10:53:30+01:00,capture_off,cooldown,70,nominal
+1436.6,2026-12-20T10:53:30+01:00,writer_ready,30ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1442.6,2026-12-20T10:53:36+01:00,capture_on,watching,70,nominal
+1470.4,2026-12-20T10:54:04+01:00,near_miss,wins=3/8 peak=0.72 thr=0.40,70,nominal
+1470.4,2026-12-20T10:54:04+01:00,model_trigger,wins=4/8 peak=0.76 thr=0.40,70,nominal
+1470.4,2026-12-20T10:54:04+01:00,trigger,,70,nominal
+1470.4,2026-12-20T10:54:04+01:00,capture_off,recording,70,nominal
+1473.5,2026-12-20T10:54:07+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1473.5,2026-12-20T10:54:07+01:00,capture_off,cooldown,70,nominal
+1473.5,2026-12-20T10:54:07+01:00,writer_ready,38ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1479.5,2026-12-20T10:54:13+01:00,capture_on,watching,70,nominal
+1497.5,2026-12-20T10:54:31+01:00,near_miss,wins=3/8 peak=0.82 thr=0.40,70,nominal
+1497.5,2026-12-20T10:54:31+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,70,nominal
+1497.5,2026-12-20T10:54:31+01:00,trigger,,70,nominal
+1497.5,2026-12-20T10:54:31+01:00,capture_off,recording,70,nominal
+1500.5,2026-12-20T10:54:34+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1500.6,2026-12-20T10:54:34+01:00,capture_off,cooldown,70,nominal
+1500.6,2026-12-20T10:54:34+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1506.6,2026-12-20T10:54:40+01:00,capture_on,watching,70,nominal
+1513.7,2026-12-20T10:54:47+01:00,near_miss,wins=3/8 peak=0.51 thr=0.40,70,nominal
+1537.8,2026-12-20T10:55:11+01:00,near_miss,wins=3/8 peak=0.73 thr=0.40,70,nominal
+1537.9,2026-12-20T10:55:11+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,70,nominal
+1537.9,2026-12-20T10:55:11+01:00,trigger,,70,nominal
+1537.9,2026-12-20T10:55:11+01:00,capture_off,recording,70,nominal
+1540.9,2026-12-20T10:55:14+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1540.9,2026-12-20T10:55:14+01:00,capture_off,cooldown,70,nominal
+1541.0,2026-12-20T10:55:14+01:00,writer_ready,19ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1547.0,2026-12-20T10:55:20+01:00,capture_on,watching,70,nominal
+1549.2,2026-12-20T10:55:23+01:00,near_miss,wins=3/8 peak=0.62 thr=0.40,70,nominal
+1563.9,2026-12-20T10:55:37+01:00,near_miss,wins=3/8 peak=0.79 thr=0.40,70,nominal
+1563.9,2026-12-20T10:55:37+01:00,model_trigger,wins=4/8 peak=0.82 thr=0.40,70,nominal
+1563.9,2026-12-20T10:55:37+01:00,trigger,,70,nominal
+1563.9,2026-12-20T10:55:37+01:00,capture_off,recording,70,nominal
+1567.0,2026-12-20T10:55:40+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1567.0,2026-12-20T10:55:40+01:00,capture_off,cooldown,70,nominal
+1567.0,2026-12-20T10:55:40+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1573.0,2026-12-20T10:55:46+01:00,capture_on,watching,70,nominal
+1577.7,2026-12-20T10:55:51+01:00,near_miss,wins=3/8 peak=0.53 thr=0.40,70,nominal
+1596.5,2026-12-20T10:56:10+01:00,near_miss,wins=3/8 peak=0.68 thr=0.40,70,nominal
+1596.5,2026-12-20T10:56:10+01:00,model_trigger,wins=4/8 peak=0.68 thr=0.40,70,nominal
+1596.5,2026-12-20T10:56:10+01:00,trigger,,70,nominal
+1596.6,2026-12-20T10:56:10+01:00,capture_off,recording,70,nominal
+1599.6,2026-12-20T10:56:13+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1599.6,2026-12-20T10:56:13+01:00,capture_off,cooldown,70,nominal
+1599.6,2026-12-20T10:56:13+01:00,writer_ready,19ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1599.8,2026-12-20T10:56:13+01:00,background,,70,nominal
+1600.0,2026-12-20T10:56:13+01:00,camera_interrupted,reason 1,70,nominal
+1725.0,2026-12-20T10:58:18+01:00,foreground,,70,nominal
+1725.2,2026-12-20T10:58:19+01:00,capture_on,watching,70,nominal
+1725.3,2026-12-20T10:58:19+01:00,camera_interruption_ended,,70,nominal
+1748.9,2026-12-20T10:58:42+01:00,near_miss,wins=3/8 peak=0.63 thr=0.40,70,nominal
+1765.3,2026-12-20T10:58:59+01:00,near_miss,wins=3/8 peak=0.85 thr=0.40,70,nominal
+1765.3,2026-12-20T10:58:59+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,70,nominal
+1765.3,2026-12-20T10:58:59+01:00,trigger,,70,nominal
+1765.3,2026-12-20T10:58:59+01:00,capture_off,recording,70,nominal
+1768.3,2026-12-20T10:59:02+01:00,clip_failed,pre=90 post=179 written=0 failed=269 maxQueue=90 setup=0ms audio=0 audioFailed=195,70,nominal
+1768.3,2026-12-20T10:59:02+01:00,capture_off,cooldown,70,nominal
+1768.4,2026-12-20T10:59:02+01:00,writer_ready,21ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1774.4,2026-12-20T10:59:08+01:00,capture_on,watching,70,nominal
+1792.4,2026-12-20T10:59:26+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,70,nominal
+1792.5,2026-12-20T10:59:26+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,70,nominal
+1792.5,2026-12-20T10:59:26+01:00,trigger,,70,nominal
+1792.5,2026-12-20T10:59:26+01:00,capture_off,recording,70,nominal
+1795.5,2026-12-20T10:59:29+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1795.5,2026-12-20T10:59:29+01:00,capture_off,cooldown,70,nominal
+1795.5,2026-12-20T10:59:29+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1801.5,2026-12-20T10:59:35+01:00,capture_on,watching,70,nominal
+1805.0,2026-12-20T10:59:38+01:00,near_miss,wins=3/8 peak=0.71 thr=0.40,70,nominal
+1805.1,2026-12-20T10:59:38+01:00,model_trigger,wins=4/8 peak=0.71 thr=0.40,70,nominal
+1805.1,2026-12-20T10:59:38+01:00,trigger,,70,nominal
+1805.1,2026-12-20T10:59:38+01:00,capture_off,recording,70,nominal
+1808.1,2026-12-20T10:59:41+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,70,nominal
+1808.1,2026-12-20T10:59:41+01:00,capture_off,cooldown,70,nominal
+1808.1,2026-12-20T10:59:42+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,70,nominal
+1814.1,2026-12-20T10:59:48+01:00,capture_on,watching,70,nominal
+1836.2,2026-12-20T11:00:10+01:00,battery_level,65,65,nominal
+1836.6,2026-12-20T11:00:10+01:00,near_miss,wins=3/8 peak=0.78 thr=0.40,65,nominal
+1836.7,2026-12-20T11:00:10+01:00,model_trigger,wins=4/8 peak=0.81 thr=0.40,65,nominal
+1836.7,2026-12-20T11:00:10+01:00,trigger,,65,nominal
+1836.7,2026-12-20T11:00:10+01:00,capture_off,recording,65,nominal
+1839.7,2026-12-20T11:00:13+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,65,nominal
+1839.7,2026-12-20T11:00:13+01:00,capture_off,cooldown,65,nominal
+1839.7,2026-12-20T11:00:13+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+1845.7,2026-12-20T11:00:19+01:00,capture_on,watching,65,nominal
+1847.0,2026-12-20T11:00:20+01:00,near_miss,wins=3/8 peak=0.57 thr=0.40,65,nominal
+1870.6,2026-12-20T11:00:44+01:00,near_miss,wins=3/8 peak=0.75 thr=0.40,65,nominal
+1870.7,2026-12-20T11:00:44+01:00,model_trigger,wins=4/8 peak=0.76 thr=0.40,65,nominal
+1870.7,2026-12-20T11:00:44+01:00,trigger,,65,nominal
+1870.7,2026-12-20T11:00:44+01:00,capture_off,recording,65,nominal
+1873.7,2026-12-20T11:00:47+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+1873.8,2026-12-20T11:00:47+01:00,capture_off,cooldown,65,nominal
+1873.8,2026-12-20T11:00:47+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+1879.8,2026-12-20T11:00:53+01:00,capture_on,watching,65,nominal
+1896.7,2026-12-20T11:01:10+01:00,near_miss,wins=3/8 peak=0.86 thr=0.40,65,nominal
+1896.8,2026-12-20T11:01:10+01:00,model_trigger,wins=4/8 peak=0.86 thr=0.40,65,nominal
+1896.8,2026-12-20T11:01:10+01:00,trigger,,65,nominal
+1896.8,2026-12-20T11:01:10+01:00,capture_off,recording,65,nominal
+1899.8,2026-12-20T11:01:13+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+1899.8,2026-12-20T11:01:13+01:00,capture_off,cooldown,65,nominal
+1899.8,2026-12-20T11:01:13+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+1905.9,2026-12-20T11:01:19+01:00,capture_on,watching,65,nominal
+1910.4,2026-12-20T11:01:24+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,65,nominal
+1910.4,2026-12-20T11:01:24+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,65,nominal
+1910.4,2026-12-20T11:01:24+01:00,trigger,,65,nominal
+1910.5,2026-12-20T11:01:24+01:00,capture_off,recording,65,nominal
+1913.5,2026-12-20T11:01:27+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+1913.5,2026-12-20T11:01:27+01:00,capture_off,cooldown,65,nominal
+1913.5,2026-12-20T11:01:27+01:00,writer_ready,38ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+1919.5,2026-12-20T11:01:33+01:00,capture_on,watching,65,nominal
+1921.5,2026-12-20T11:01:35+01:00,near_miss,wins=3/8 peak=0.71 thr=0.40,65,nominal
+1921.6,2026-12-20T11:01:35+01:00,model_trigger,wins=4/8 peak=0.71 thr=0.40,65,nominal
+1921.6,2026-12-20T11:01:35+01:00,trigger,,65,nominal
+1921.6,2026-12-20T11:01:35+01:00,capture_off,recording,65,nominal
+1924.6,2026-12-20T11:01:38+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+1924.7,2026-12-20T11:01:38+01:00,capture_off,cooldown,65,nominal
+1924.7,2026-12-20T11:01:38+01:00,writer_ready,25ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+1930.7,2026-12-20T11:01:44+01:00,capture_on,watching,65,nominal
+1937.4,2026-12-20T11:01:51+01:00,near_miss,wins=3/8 peak=0.81 thr=0.40,65,nominal
+1937.4,2026-12-20T11:01:51+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,65,nominal
+1937.4,2026-12-20T11:01:51+01:00,trigger,,65,nominal
+1937.4,2026-12-20T11:01:51+01:00,capture_off,recording,65,nominal
+1940.5,2026-12-20T11:01:54+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+1940.5,2026-12-20T11:01:54+01:00,capture_off,cooldown,65,nominal
+1940.5,2026-12-20T11:01:54+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+1946.5,2026-12-20T11:02:00+01:00,capture_on,watching,65,nominal
+1962.4,2026-12-20T11:02:16+01:00,near_miss,wins=3/8 peak=0.56 thr=0.40,65,nominal
+1962.4,2026-12-20T11:02:16+01:00,model_trigger,wins=4/8 peak=0.56 thr=0.40,65,nominal
+1962.4,2026-12-20T11:02:16+01:00,trigger,,65,nominal
+1962.5,2026-12-20T11:02:16+01:00,capture_off,recording,65,nominal
+1965.5,2026-12-20T11:02:19+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+1965.5,2026-12-20T11:02:19+01:00,capture_off,cooldown,65,nominal
+1965.5,2026-12-20T11:02:19+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+1971.5,2026-12-20T11:02:25+01:00,capture_on,watching,65,nominal
+2003.7,2026-12-20T11:02:57+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,65,nominal
+2003.8,2026-12-20T11:02:57+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,65,nominal
+2003.8,2026-12-20T11:02:57+01:00,trigger,,65,nominal
+2003.8,2026-12-20T11:02:57+01:00,capture_off,recording,65,nominal
+2006.8,2026-12-20T11:03:00+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2006.8,2026-12-20T11:03:00+01:00,capture_off,cooldown,65,nominal
+2006.8,2026-12-20T11:03:00+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2012.8,2026-12-20T11:03:06+01:00,capture_on,watching,65,nominal
+2017.7,2026-12-20T11:03:11+01:00,near_miss,wins=3/8 peak=0.66 thr=0.40,65,nominal
+2017.7,2026-12-20T11:03:11+01:00,model_trigger,wins=4/8 peak=0.66 thr=0.40,65,nominal
+2017.7,2026-12-20T11:03:11+01:00,trigger,,65,nominal
+2017.7,2026-12-20T11:03:11+01:00,capture_off,recording,65,nominal
+2020.8,2026-12-20T11:03:14+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2020.8,2026-12-20T11:03:14+01:00,capture_off,cooldown,65,nominal
+2020.8,2026-12-20T11:03:14+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2026.8,2026-12-20T11:03:20+01:00,capture_on,watching,65,nominal
+2032.4,2026-12-20T11:03:26+01:00,near_miss,wins=3/8 peak=0.70 thr=0.40,65,nominal
+2032.4,2026-12-20T11:03:26+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,65,nominal
+2032.4,2026-12-20T11:03:26+01:00,trigger,,65,nominal
+2032.5,2026-12-20T11:03:26+01:00,capture_off,recording,65,nominal
+2035.5,2026-12-20T11:03:29+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2035.5,2026-12-20T11:03:29+01:00,capture_off,cooldown,65,nominal
+2035.5,2026-12-20T11:03:29+01:00,writer_ready,39ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2041.5,2026-12-20T11:03:35+01:00,capture_on,watching,65,nominal
+2053.8,2026-12-20T11:03:47+01:00,near_miss,wins=3/8 peak=0.59 thr=0.40,65,nominal
+2053.8,2026-12-20T11:03:47+01:00,model_trigger,wins=4/8 peak=0.68 thr=0.40,65,nominal
+2053.8,2026-12-20T11:03:47+01:00,trigger,,65,nominal
+2053.8,2026-12-20T11:03:47+01:00,capture_off,recording,65,nominal
+2056.8,2026-12-20T11:03:50+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2056.8,2026-12-20T11:03:50+01:00,capture_off,cooldown,65,nominal
+2056.9,2026-12-20T11:03:50+01:00,writer_ready,30ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2062.9,2026-12-20T11:03:56+01:00,capture_on,watching,65,nominal
+2067.7,2026-12-20T11:04:01+01:00,near_miss,wins=3/8 peak=0.84 thr=0.40,65,nominal
+2067.7,2026-12-20T11:04:01+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,65,nominal
+2067.7,2026-12-20T11:04:01+01:00,trigger,,65,nominal
+2067.7,2026-12-20T11:04:01+01:00,capture_off,recording,65,nominal
+2070.8,2026-12-20T11:04:04+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2070.8,2026-12-20T11:04:04+01:00,capture_off,cooldown,65,nominal
+2070.8,2026-12-20T11:04:04+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2076.8,2026-12-20T11:04:10+01:00,capture_on,watching,65,nominal
+2096.0,2026-12-20T11:04:29+01:00,near_miss,wins=3/8 peak=0.81 thr=0.40,65,nominal
+2096.0,2026-12-20T11:04:29+01:00,model_trigger,wins=4/8 peak=0.86 thr=0.40,65,nominal
+2096.0,2026-12-20T11:04:29+01:00,trigger,,65,nominal
+2096.1,2026-12-20T11:04:29+01:00,capture_off,recording,65,nominal
+2099.1,2026-12-20T11:04:32+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2099.1,2026-12-20T11:04:32+01:00,capture_off,cooldown,65,nominal
+2099.1,2026-12-20T11:04:33+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2105.1,2026-12-20T11:04:39+01:00,capture_on,watching,65,nominal
+2117.4,2026-12-20T11:04:51+01:00,near_miss,wins=3/8 peak=0.68 thr=0.40,65,nominal
+2117.5,2026-12-20T11:04:51+01:00,model_trigger,wins=4/8 peak=0.68 thr=0.40,65,nominal
+2117.5,2026-12-20T11:04:51+01:00,trigger,,65,nominal
+2117.5,2026-12-20T11:04:51+01:00,capture_off,recording,65,nominal
+2120.5,2026-12-20T11:04:54+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2120.5,2026-12-20T11:04:54+01:00,capture_off,cooldown,65,nominal
+2120.5,2026-12-20T11:04:54+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2126.5,2026-12-20T11:05:00+01:00,capture_on,watching,65,nominal
+2134.3,2026-12-20T11:05:08+01:00,near_miss,wins=3/8 peak=0.80 thr=0.40,65,nominal
+2134.3,2026-12-20T11:05:08+01:00,model_trigger,wins=4/8 peak=0.81 thr=0.40,65,nominal
+2134.3,2026-12-20T11:05:08+01:00,trigger,,65,nominal
+2134.4,2026-12-20T11:05:08+01:00,capture_off,recording,65,nominal
+2137.4,2026-12-20T11:05:11+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2137.4,2026-12-20T11:05:11+01:00,capture_off,cooldown,65,nominal
+2137.4,2026-12-20T11:05:11+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2143.4,2026-12-20T11:05:17+01:00,capture_on,watching,65,nominal
+2156.7,2026-12-20T11:05:30+01:00,near_miss,wins=3/8 peak=0.52 thr=0.40,65,nominal
+2156.7,2026-12-20T11:05:30+01:00,model_trigger,wins=4/8 peak=0.52 thr=0.40,65,nominal
+2156.7,2026-12-20T11:05:30+01:00,trigger,,65,nominal
+2156.7,2026-12-20T11:05:30+01:00,capture_off,recording,65,nominal
+2159.8,2026-12-20T11:05:33+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2159.8,2026-12-20T11:05:33+01:00,capture_off,cooldown,65,nominal
+2159.8,2026-12-20T11:05:33+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2165.8,2026-12-20T11:05:39+01:00,capture_on,watching,65,nominal
+2170.4,2026-12-20T11:05:44+01:00,near_miss,wins=3/8 peak=0.75 thr=0.40,65,nominal
+2170.4,2026-12-20T11:05:44+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,65,nominal
+2170.4,2026-12-20T11:05:44+01:00,trigger,,65,nominal
+2170.5,2026-12-20T11:05:44+01:00,capture_off,recording,65,nominal
+2173.5,2026-12-20T11:05:47+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2173.5,2026-12-20T11:05:47+01:00,capture_off,cooldown,65,nominal
+2173.5,2026-12-20T11:05:47+01:00,writer_ready,27ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2179.5,2026-12-20T11:05:53+01:00,capture_on,watching,65,nominal
+2211.9,2026-12-20T11:06:25+01:00,near_miss,wins=3/8 peak=0.52 thr=0.40,65,nominal
+2212.0,2026-12-20T11:06:25+01:00,model_trigger,wins=4/8 peak=0.52 thr=0.40,65,nominal
+2212.0,2026-12-20T11:06:25+01:00,trigger,,65,nominal
+2212.0,2026-12-20T11:06:25+01:00,capture_off,recording,65,nominal
+2215.0,2026-12-20T11:06:28+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,65,nominal
+2215.0,2026-12-20T11:06:28+01:00,capture_off,cooldown,65,nominal
+2215.0,2026-12-20T11:06:28+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2221.0,2026-12-20T11:06:34+01:00,capture_on,watching,65,nominal
+2236.5,2026-12-20T11:06:50+01:00,near_miss,wins=3/8 peak=0.48 thr=0.40,65,nominal
+2236.5,2026-12-20T11:06:50+01:00,model_trigger,wins=4/8 peak=0.64 thr=0.40,65,nominal
+2236.5,2026-12-20T11:06:50+01:00,trigger,,65,nominal
+2236.5,2026-12-20T11:06:50+01:00,capture_off,recording,65,nominal
+2239.6,2026-12-20T11:06:53+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2239.6,2026-12-20T11:06:53+01:00,capture_off,cooldown,65,nominal
+2239.6,2026-12-20T11:06:53+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2245.6,2026-12-20T11:06:59+01:00,capture_on,watching,65,nominal
+2255.1,2026-12-20T11:07:09+01:00,near_miss,wins=3/8 peak=0.86 thr=0.40,65,nominal
+2255.2,2026-12-20T11:07:09+01:00,model_trigger,wins=4/8 peak=0.87 thr=0.40,65,nominal
+2255.2,2026-12-20T11:07:09+01:00,trigger,,65,nominal
+2255.2,2026-12-20T11:07:09+01:00,capture_off,recording,65,nominal
+2258.2,2026-12-20T11:07:12+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2258.2,2026-12-20T11:07:12+01:00,capture_off,cooldown,65,nominal
+2258.2,2026-12-20T11:07:12+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2264.2,2026-12-20T11:07:18+01:00,capture_on,watching,65,nominal
+2266.3,2026-12-20T11:07:20+01:00,near_miss,wins=3/8 peak=0.67 thr=0.40,65,nominal
+2266.3,2026-12-20T11:07:20+01:00,model_trigger,wins=4/8 peak=0.67 thr=0.40,65,nominal
+2266.3,2026-12-20T11:07:20+01:00,trigger,,65,nominal
+2266.3,2026-12-20T11:07:20+01:00,capture_off,recording,65,nominal
+2269.4,2026-12-20T11:07:23+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2269.4,2026-12-20T11:07:23+01:00,capture_off,cooldown,65,nominal
+2269.4,2026-12-20T11:07:23+01:00,writer_ready,43ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2275.4,2026-12-20T11:07:29+01:00,capture_on,watching,65,nominal
+2281.8,2026-12-20T11:07:35+01:00,near_miss,wins=3/8 peak=0.89 thr=0.40,65,nominal
+2281.9,2026-12-20T11:07:35+01:00,model_trigger,wins=4/8 peak=0.89 thr=0.40,65,nominal
+2281.9,2026-12-20T11:07:35+01:00,trigger,,65,nominal
+2281.9,2026-12-20T11:07:35+01:00,capture_off,recording,65,nominal
+2284.9,2026-12-20T11:07:38+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2284.9,2026-12-20T11:07:38+01:00,capture_off,cooldown,65,nominal
+2284.9,2026-12-20T11:07:38+01:00,writer_ready,29ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2291.0,2026-12-20T11:07:44+01:00,capture_on,watching,65,nominal
+2310.1,2026-12-20T11:08:03+01:00,near_miss,wins=3/8 peak=0.87 thr=0.40,65,nominal
+2310.1,2026-12-20T11:08:03+01:00,model_trigger,wins=4/8 peak=0.87 thr=0.40,65,nominal
+2310.1,2026-12-20T11:08:03+01:00,trigger,,65,nominal
+2310.1,2026-12-20T11:08:03+01:00,capture_off,recording,65,nominal
+2313.1,2026-12-20T11:08:07+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2313.2,2026-12-20T11:08:07+01:00,capture_off,cooldown,65,nominal
+2313.2,2026-12-20T11:08:07+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2319.2,2026-12-20T11:08:13+01:00,capture_on,watching,65,nominal
+2324.0,2026-12-20T11:08:17+01:00,near_miss,wins=3/8 peak=0.91 thr=0.40,65,nominal
+2324.1,2026-12-20T11:08:17+01:00,model_trigger,wins=4/8 peak=0.91 thr=0.40,65,nominal
+2324.1,2026-12-20T11:08:17+01:00,trigger,,65,nominal
+2324.1,2026-12-20T11:08:17+01:00,capture_off,recording,65,nominal
+2327.1,2026-12-20T11:08:20+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,65,nominal
+2327.2,2026-12-20T11:08:21+01:00,capture_off,cooldown,65,nominal
+2327.2,2026-12-20T11:08:21+01:00,writer_ready,46ms 1080x1920 875704438 60fps Standard audio=true,65,nominal
+2333.2,2026-12-20T11:08:27+01:00,capture_on,watching,65,nominal
+2335.1,2026-12-20T11:08:28+01:00,near_miss,wins=3/8 peak=0.72 thr=0.40,65,nominal
+2346.2,2026-12-20T11:08:40+01:00,battery_level,60,60,nominal
+2348.8,2026-12-20T11:08:42+01:00,near_miss,wins=3/8 peak=0.86 thr=0.40,60,nominal
+2348.9,2026-12-20T11:08:42+01:00,model_trigger,wins=4/8 peak=0.86 thr=0.40,60,nominal
+2348.9,2026-12-20T11:08:42+01:00,trigger,,60,nominal
+2348.9,2026-12-20T11:08:42+01:00,capture_off,recording,60,nominal
+2351.9,2026-12-20T11:08:45+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2351.9,2026-12-20T11:08:45+01:00,capture_off,cooldown,60,nominal
+2352.0,2026-12-20T11:08:45+01:00,writer_ready,30ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2358.0,2026-12-20T11:08:51+01:00,capture_on,watching,60,nominal
+2365.5,2026-12-20T11:08:59+01:00,near_miss,wins=3/8 peak=0.81 thr=0.40,60,nominal
+2365.6,2026-12-20T11:08:59+01:00,model_trigger,wins=4/8 peak=0.90 thr=0.40,60,nominal
+2365.6,2026-12-20T11:08:59+01:00,trigger,,60,nominal
+2365.6,2026-12-20T11:08:59+01:00,capture_off,recording,60,nominal
+2368.6,2026-12-20T11:09:02+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2368.7,2026-12-20T11:09:02+01:00,capture_off,cooldown,60,nominal
+2368.7,2026-12-20T11:09:02+01:00,writer_ready,39ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2374.7,2026-12-20T11:09:08+01:00,capture_on,watching,60,nominal
+2381.7,2026-12-20T11:09:15+01:00,near_miss,wins=3/8 peak=0.79 thr=0.40,60,nominal
+2381.8,2026-12-20T11:09:15+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,60,nominal
+2381.8,2026-12-20T11:09:15+01:00,trigger,,60,nominal
+2381.8,2026-12-20T11:09:15+01:00,capture_off,recording,60,nominal
+2384.8,2026-12-20T11:09:18+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2384.8,2026-12-20T11:09:18+01:00,capture_off,cooldown,60,nominal
+2384.8,2026-12-20T11:09:18+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2390.8,2026-12-20T11:09:24+01:00,capture_on,watching,60,nominal
+2405.9,2026-12-20T11:09:39+01:00,near_miss,wins=3/8 peak=0.84 thr=0.40,60,nominal
+2406.0,2026-12-20T11:09:39+01:00,model_trigger,wins=4/8 peak=0.84 thr=0.40,60,nominal
+2406.0,2026-12-20T11:09:39+01:00,trigger,,60,nominal
+2406.0,2026-12-20T11:09:39+01:00,capture_off,recording,60,nominal
+2409.0,2026-12-20T11:09:42+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2409.0,2026-12-20T11:09:42+01:00,capture_off,cooldown,60,nominal
+2409.0,2026-12-20T11:09:42+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2415.0,2026-12-20T11:09:48+01:00,capture_on,watching,60,nominal
+2416.8,2026-12-20T11:09:50+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,60,nominal
+2416.9,2026-12-20T11:09:50+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,60,nominal
+2416.9,2026-12-20T11:09:50+01:00,trigger,,60,nominal
+2416.9,2026-12-20T11:09:50+01:00,capture_off,recording,60,nominal
+2419.9,2026-12-20T11:09:53+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2419.9,2026-12-20T11:09:53+01:00,capture_off,cooldown,60,nominal
+2419.9,2026-12-20T11:09:53+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2425.9,2026-12-20T11:09:59+01:00,capture_on,watching,60,nominal
+2431.7,2026-12-20T11:10:05+01:00,near_miss,wins=3/8 peak=0.77 thr=0.40,60,nominal
+2431.7,2026-12-20T11:10:05+01:00,model_trigger,wins=4/8 peak=0.79 thr=0.40,60,nominal
+2431.7,2026-12-20T11:10:05+01:00,trigger,,60,nominal
+2431.7,2026-12-20T11:10:05+01:00,capture_off,recording,60,nominal
+2434.8,2026-12-20T11:10:08+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2434.8,2026-12-20T11:10:08+01:00,capture_off,cooldown,60,nominal
+2434.8,2026-12-20T11:10:08+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2440.8,2026-12-20T11:10:14+01:00,capture_on,watching,60,nominal
+2448.1,2026-12-20T11:10:21+01:00,near_miss,wins=3/8 peak=0.92 thr=0.40,60,nominal
+2448.1,2026-12-20T11:10:21+01:00,model_trigger,wins=4/8 peak=0.92 thr=0.40,60,nominal
+2448.1,2026-12-20T11:10:21+01:00,trigger,,60,nominal
+2448.1,2026-12-20T11:10:21+01:00,capture_off,recording,60,nominal
+2451.1,2026-12-20T11:10:25+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2451.2,2026-12-20T11:10:25+01:00,capture_off,cooldown,60,nominal
+2451.2,2026-12-20T11:10:25+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2457.2,2026-12-20T11:10:31+01:00,capture_on,watching,60,nominal
+2467.8,2026-12-20T11:10:41+01:00,near_miss,wins=3/8 peak=0.84 thr=0.40,60,nominal
+2467.8,2026-12-20T11:10:41+01:00,model_trigger,wins=4/8 peak=0.84 thr=0.40,60,nominal
+2467.8,2026-12-20T11:10:41+01:00,trigger,,60,nominal
+2467.8,2026-12-20T11:10:41+01:00,capture_off,recording,60,nominal
+2470.9,2026-12-20T11:10:44+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2470.9,2026-12-20T11:10:44+01:00,capture_off,cooldown,60,nominal
+2470.9,2026-12-20T11:10:44+01:00,writer_ready,22ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2476.9,2026-12-20T11:10:50+01:00,capture_on,watching,60,nominal
+2479.3,2026-12-20T11:10:53+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,60,nominal
+2479.3,2026-12-20T11:10:53+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,60,nominal
+2479.3,2026-12-20T11:10:53+01:00,trigger,,60,nominal
+2479.4,2026-12-20T11:10:53+01:00,capture_off,recording,60,nominal
+2482.4,2026-12-20T11:10:56+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2482.4,2026-12-20T11:10:56+01:00,capture_off,cooldown,60,nominal
+2482.4,2026-12-20T11:10:56+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2488.4,2026-12-20T11:11:02+01:00,capture_on,watching,60,nominal
+2493.7,2026-12-20T11:11:07+01:00,near_miss,wins=3/8 peak=0.78 thr=0.40,60,nominal
+2493.7,2026-12-20T11:11:07+01:00,model_trigger,wins=4/8 peak=0.86 thr=0.40,60,nominal
+2493.7,2026-12-20T11:11:07+01:00,trigger,,60,nominal
+2493.8,2026-12-20T11:11:07+01:00,capture_off,recording,60,nominal
+2496.8,2026-12-20T11:11:10+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2496.8,2026-12-20T11:11:10+01:00,capture_off,cooldown,60,nominal
+2496.8,2026-12-20T11:11:10+01:00,writer_ready,17ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2502.8,2026-12-20T11:11:16+01:00,capture_on,watching,60,nominal
+2515.4,2026-12-20T11:11:29+01:00,near_miss,wins=3/8 peak=0.92 thr=0.40,60,nominal
+2515.4,2026-12-20T11:11:29+01:00,model_trigger,wins=4/8 peak=0.92 thr=0.40,60,nominal
+2515.4,2026-12-20T11:11:29+01:00,trigger,,60,nominal
+2515.4,2026-12-20T11:11:29+01:00,capture_off,recording,60,nominal
+2518.5,2026-12-20T11:11:32+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2518.5,2026-12-20T11:11:32+01:00,capture_off,cooldown,60,nominal
+2518.5,2026-12-20T11:11:32+01:00,writer_ready,38ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2524.5,2026-12-20T11:11:38+01:00,capture_on,watching,60,nominal
+2527.6,2026-12-20T11:11:41+01:00,near_miss,wins=3/8 peak=0.63 thr=0.40,60,nominal
+2527.6,2026-12-20T11:11:41+01:00,model_trigger,wins=4/8 peak=0.77 thr=0.40,60,nominal
+2527.6,2026-12-20T11:11:41+01:00,trigger,,60,nominal
+2527.7,2026-12-20T11:11:41+01:00,capture_off,recording,60,nominal
+2530.7,2026-12-20T11:11:44+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2530.7,2026-12-20T11:11:44+01:00,capture_off,cooldown,60,nominal
+2530.7,2026-12-20T11:11:44+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2536.0,2026-12-20T11:11:49+01:00,capture_off,watching-clip,60,nominal
+2544.8,2026-12-20T11:11:58+01:00,capture_on,watching,60,nominal
+2558.8,2026-12-20T11:12:12+01:00,near_miss,wins=3/8 peak=0.85 thr=0.40,60,nominal
+2558.8,2026-12-20T11:12:12+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,60,nominal
+2558.8,2026-12-20T11:12:12+01:00,trigger,,60,nominal
+2558.9,2026-12-20T11:12:12+01:00,capture_off,recording,60,nominal
+2561.9,2026-12-20T11:12:15+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2561.9,2026-12-20T11:12:15+01:00,capture_off,cooldown,60,nominal
+2561.9,2026-12-20T11:12:15+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2567.9,2026-12-20T11:12:21+01:00,capture_on,watching,60,nominal
+2570.7,2026-12-20T11:12:24+01:00,near_miss,wins=3/8 peak=0.91 thr=0.40,60,nominal
+2570.7,2026-12-20T11:12:24+01:00,model_trigger,wins=4/8 peak=0.91 thr=0.40,60,nominal
+2570.7,2026-12-20T11:12:24+01:00,trigger,,60,nominal
+2570.8,2026-12-20T11:12:24+01:00,capture_off,recording,60,nominal
+2573.8,2026-12-20T11:12:27+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2573.8,2026-12-20T11:12:27+01:00,capture_off,cooldown,60,nominal
+2573.8,2026-12-20T11:12:27+01:00,writer_ready,24ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2579.8,2026-12-20T11:12:33+01:00,capture_on,watching,60,nominal
+2588.6,2026-12-20T11:12:42+01:00,near_miss,wins=3/8 peak=0.79 thr=0.40,60,nominal
+2588.6,2026-12-20T11:12:42+01:00,model_trigger,wins=4/8 peak=0.84 thr=0.40,60,nominal
+2588.6,2026-12-20T11:12:42+01:00,trigger,,60,nominal
+2588.6,2026-12-20T11:12:42+01:00,capture_off,recording,60,nominal
+2591.6,2026-12-20T11:12:45+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,60,nominal
+2591.7,2026-12-20T11:12:45+01:00,capture_off,cooldown,60,nominal
+2591.7,2026-12-20T11:12:45+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2597.7,2026-12-20T11:12:51+01:00,capture_on,watching,60,nominal
+2599.4,2026-12-20T11:12:53+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,60,nominal
+2599.5,2026-12-20T11:12:53+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,60,nominal
+2599.5,2026-12-20T11:12:53+01:00,trigger,,60,nominal
+2599.5,2026-12-20T11:12:53+01:00,capture_off,recording,60,nominal
+2602.5,2026-12-20T11:12:56+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2602.5,2026-12-20T11:12:56+01:00,capture_off,cooldown,60,nominal
+2602.6,2026-12-20T11:12:56+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2608.5,2026-12-20T11:13:02+01:00,capture_on,watching,60,nominal
+2611.0,2026-12-20T11:13:04+01:00,near_miss,wins=3/8 peak=0.85 thr=0.40,60,nominal
+2611.1,2026-12-20T11:13:04+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,60,nominal
+2611.1,2026-12-20T11:13:04+01:00,trigger,,60,nominal
+2611.1,2026-12-20T11:13:04+01:00,capture_off,recording,60,nominal
+2614.1,2026-12-20T11:13:07+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2614.1,2026-12-20T11:13:08+01:00,capture_off,cooldown,60,nominal
+2614.1,2026-12-20T11:13:08+01:00,writer_ready,30ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2620.1,2026-12-20T11:13:13+01:00,capture_on,watching,60,nominal
+2634.9,2026-12-20T11:13:28+01:00,near_miss,wins=3/8 peak=0.78 thr=0.40,60,nominal
+2634.9,2026-12-20T11:13:28+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,60,nominal
+2634.9,2026-12-20T11:13:28+01:00,trigger,,60,nominal
+2634.9,2026-12-20T11:13:28+01:00,capture_off,recording,60,nominal
+2637.9,2026-12-20T11:13:31+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2638.0,2026-12-20T11:13:31+01:00,capture_off,cooldown,60,nominal
+2638.0,2026-12-20T11:13:31+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2644.0,2026-12-20T11:13:37+01:00,capture_on,watching,60,nominal
+2650.0,2026-12-20T11:13:43+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,60,nominal
+2650.1,2026-12-20T11:13:43+01:00,model_trigger,wins=4/8 peak=0.88 thr=0.40,60,nominal
+2650.1,2026-12-20T11:13:43+01:00,trigger,,60,nominal
+2650.1,2026-12-20T11:13:43+01:00,capture_off,recording,60,nominal
+2653.1,2026-12-20T11:13:46+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2653.1,2026-12-20T11:13:47+01:00,capture_off,cooldown,60,nominal
+2653.2,2026-12-20T11:13:47+01:00,writer_ready,28ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2659.2,2026-12-20T11:13:53+01:00,capture_on,watching,60,nominal
+2667.8,2026-12-20T11:14:01+01:00,near_miss,wins=3/8 peak=0.83 thr=0.40,60,nominal
+2667.9,2026-12-20T11:14:01+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,60,nominal
+2667.9,2026-12-20T11:14:01+01:00,trigger,,60,nominal
+2667.9,2026-12-20T11:14:01+01:00,capture_off,recording,60,nominal
+2670.9,2026-12-20T11:14:04+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2671.0,2026-12-20T11:14:04+01:00,capture_off,cooldown,60,nominal
+2671.0,2026-12-20T11:14:04+01:00,writer_ready,20ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2677.0,2026-12-20T11:14:10+01:00,capture_on,watching,60,nominal
+2683.4,2026-12-20T11:14:17+01:00,near_miss,wins=3/8 peak=0.76 thr=0.40,60,nominal
+2683.5,2026-12-20T11:14:17+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,60,nominal
+2683.5,2026-12-20T11:14:17+01:00,trigger,,60,nominal
+2683.5,2026-12-20T11:14:17+01:00,capture_off,recording,60,nominal
+2686.5,2026-12-20T11:14:20+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2686.5,2026-12-20T11:14:20+01:00,capture_off,cooldown,60,nominal
+2686.5,2026-12-20T11:14:20+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2692.5,2026-12-20T11:14:26+01:00,capture_on,watching,60,nominal
+2696.7,2026-12-20T11:14:30+01:00,near_miss,wins=3/8 peak=0.84 thr=0.40,60,nominal
+2696.7,2026-12-20T11:14:30+01:00,model_trigger,wins=4/8 peak=0.90 thr=0.40,60,nominal
+2696.7,2026-12-20T11:14:30+01:00,trigger,,60,nominal
+2696.7,2026-12-20T11:14:30+01:00,capture_off,recording,60,nominal
+2699.7,2026-12-20T11:14:33+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2699.8,2026-12-20T11:14:33+01:00,capture_off,cooldown,60,nominal
+2699.8,2026-12-20T11:14:33+01:00,writer_ready,19ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2705.8,2026-12-20T11:14:39+01:00,capture_on,watching,60,nominal
+2709.3,2026-12-20T11:14:43+01:00,near_miss,wins=3/8 peak=0.76 thr=0.40,60,nominal
+2709.3,2026-12-20T11:14:43+01:00,model_trigger,wins=4/8 peak=0.87 thr=0.40,60,nominal
+2709.3,2026-12-20T11:14:43+01:00,trigger,,60,nominal
+2709.4,2026-12-20T11:14:43+01:00,capture_off,recording,60,nominal
+2712.4,2026-12-20T11:14:46+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2712.4,2026-12-20T11:14:46+01:00,capture_off,cooldown,60,nominal
+2712.4,2026-12-20T11:14:46+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2718.4,2026-12-20T11:14:52+01:00,capture_on,watching,60,nominal
+2731.2,2026-12-20T11:15:05+01:00,near_miss,wins=3/8 peak=0.85 thr=0.40,60,nominal
+2731.3,2026-12-20T11:15:05+01:00,model_trigger,wins=4/8 peak=0.85 thr=0.40,60,nominal
+2731.3,2026-12-20T11:15:05+01:00,trigger,,60,nominal
+2731.3,2026-12-20T11:15:05+01:00,capture_off,recording,60,nominal
+2734.3,2026-12-20T11:15:08+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2734.3,2026-12-20T11:15:08+01:00,capture_off,cooldown,60,nominal
+2734.4,2026-12-20T11:15:08+01:00,writer_ready,36ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2740.4,2026-12-20T11:15:14+01:00,capture_on,watching,60,nominal
+2742.2,2026-12-20T11:15:16+01:00,near_miss,wins=3/8 peak=0.66 thr=0.40,60,nominal
+2742.2,2026-12-20T11:15:16+01:00,model_trigger,wins=4/8 peak=0.66 thr=0.40,60,nominal
+2742.2,2026-12-20T11:15:16+01:00,trigger,,60,nominal
+2742.2,2026-12-20T11:15:16+01:00,capture_off,recording,60,nominal
+2745.2,2026-12-20T11:15:19+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2745.2,2026-12-20T11:15:19+01:00,capture_off,cooldown,60,nominal
+2745.3,2026-12-20T11:15:19+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2751.2,2026-12-20T11:15:25+01:00,capture_on,watching,60,nominal
+2755.9,2026-12-20T11:15:29+01:00,near_miss,wins=3/8 peak=0.80 thr=0.40,60,nominal
+2756.0,2026-12-20T11:15:29+01:00,model_trigger,wins=4/8 peak=0.87 thr=0.40,60,nominal
+2756.0,2026-12-20T11:15:29+01:00,trigger,,60,nominal
+2756.0,2026-12-20T11:15:29+01:00,capture_off,recording,60,nominal
+2759.0,2026-12-20T11:15:32+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=194 audioFailed=0,60,nominal
+2759.0,2026-12-20T11:15:32+01:00,capture_off,cooldown,60,nominal
+2759.1,2026-12-20T11:15:32+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2765.1,2026-12-20T11:15:38+01:00,capture_on,watching,60,nominal
+2771.9,2026-12-20T11:15:45+01:00,near_miss,wins=3/8 peak=0.68 thr=0.40,60,nominal
+2771.9,2026-12-20T11:15:45+01:00,model_trigger,wins=4/8 peak=0.68 thr=0.40,60,nominal
+2771.9,2026-12-20T11:15:45+01:00,trigger,,60,nominal
+2771.9,2026-12-20T11:15:45+01:00,capture_off,recording,60,nominal
+2774.9,2026-12-20T11:15:48+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2775.0,2026-12-20T11:15:48+01:00,capture_off,cooldown,60,nominal
+2775.0,2026-12-20T11:15:48+01:00,writer_ready,30ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2781.0,2026-12-20T11:15:54+01:00,capture_on,watching,60,nominal
+2789.8,2026-12-20T11:16:03+01:00,near_miss,wins=3/8 peak=0.61 thr=0.40,60,nominal
+2796.7,2026-12-20T11:16:10+01:00,near_miss,wins=3/8 peak=0.90 thr=0.40,60,nominal
+2796.7,2026-12-20T11:16:10+01:00,model_trigger,wins=4/8 peak=0.90 thr=0.40,60,nominal
+2796.7,2026-12-20T11:16:10+01:00,trigger,,60,nominal
+2796.8,2026-12-20T11:16:10+01:00,capture_off,recording,60,nominal
+2799.8,2026-12-20T11:16:13+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2799.8,2026-12-20T11:16:13+01:00,capture_off,cooldown,60,nominal
+2799.8,2026-12-20T11:16:13+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2805.8,2026-12-20T11:16:19+01:00,capture_on,watching,60,nominal
+2807.1,2026-12-20T11:16:20+01:00,near_miss,wins=3/8 peak=0.77 thr=0.40,60,nominal
+2807.1,2026-12-20T11:16:21+01:00,model_trigger,wins=4/8 peak=0.77 thr=0.40,60,nominal
+2807.1,2026-12-20T11:16:21+01:00,trigger,,60,nominal
+2807.1,2026-12-20T11:16:21+01:00,capture_off,recording,60,nominal
+2810.2,2026-12-20T11:16:24+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2810.2,2026-12-20T11:16:24+01:00,capture_off,cooldown,60,nominal
+2810.2,2026-12-20T11:16:24+01:00,writer_ready,40ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2816.2,2026-12-20T11:16:30+01:00,capture_on,watching,60,nominal
+2822.8,2026-12-20T11:16:36+01:00,near_miss,wins=3/8 peak=0.76 thr=0.40,60,nominal
+2822.9,2026-12-20T11:16:36+01:00,model_trigger,wins=4/8 peak=0.76 thr=0.40,60,nominal
+2822.9,2026-12-20T11:16:36+01:00,trigger,,60,nominal
+2822.9,2026-12-20T11:16:36+01:00,capture_off,recording,60,nominal
+2825.9,2026-12-20T11:16:39+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2825.9,2026-12-20T11:16:39+01:00,capture_off,cooldown,60,nominal
+2825.9,2026-12-20T11:16:39+01:00,writer_ready,31ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2831.9,2026-12-20T11:16:45+01:00,capture_on,watching,60,nominal
+2834.8,2026-12-20T11:16:48+01:00,near_miss,wins=3/8 peak=0.76 thr=0.40,60,nominal
+2834.8,2026-12-20T11:16:48+01:00,model_trigger,wins=4/8 peak=0.83 thr=0.40,60,nominal
+2834.8,2026-12-20T11:16:48+01:00,trigger,,60,nominal
+2834.9,2026-12-20T11:16:48+01:00,capture_off,recording,60,nominal
+2837.9,2026-12-20T11:16:51+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2837.9,2026-12-20T11:16:51+01:00,capture_off,cooldown,60,nominal
+2837.9,2026-12-20T11:16:51+01:00,writer_ready,37ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2843.9,2026-12-20T11:16:57+01:00,capture_on,watching,60,nominal
+2858.2,2026-12-20T11:17:12+01:00,near_miss,wins=3/8 peak=0.58 thr=0.40,60,nominal
+2858.3,2026-12-20T11:17:12+01:00,model_trigger,wins=4/8 peak=0.75 thr=0.40,60,nominal
+2858.3,2026-12-20T11:17:12+01:00,trigger,,60,nominal
+2858.3,2026-12-20T11:17:12+01:00,capture_off,recording,60,nominal
+2861.3,2026-12-20T11:17:15+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,60,nominal
+2861.4,2026-12-20T11:17:15+01:00,capture_off,cooldown,60,nominal
+2861.4,2026-12-20T11:17:15+01:00,writer_ready,34ms 1080x1920 875704438 60fps Standard audio=true,60,nominal
+2867.4,2026-12-20T11:17:21+01:00,capture_on,watching,60,nominal
+2891.2,2026-12-20T11:17:45+01:00,battery_level,55,55,nominal
+2902.9,2026-12-20T11:17:56+01:00,near_miss,wins=3/8 peak=0.90 thr=0.40,55,nominal
+2902.9,2026-12-20T11:17:56+01:00,model_trigger,wins=4/8 peak=0.90 thr=0.40,55,nominal
+2902.9,2026-12-20T11:17:56+01:00,trigger,,55,nominal
+2902.9,2026-12-20T11:17:56+01:00,capture_off,recording,55,nominal
+2906.0,2026-12-20T11:17:59+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,55,nominal
+2906.0,2026-12-20T11:17:59+01:00,capture_off,cooldown,55,nominal
+2906.0,2026-12-20T11:17:59+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,55,nominal
+2912.0,2026-12-20T11:18:05+01:00,capture_on,watching,55,nominal
+2921.4,2026-12-20T11:18:15+01:00,near_miss,wins=3/8 peak=0.88 thr=0.40,55,nominal
+2921.4,2026-12-20T11:18:15+01:00,model_trigger,wins=4/8 peak=0.89 thr=0.40,55,nominal
+2921.4,2026-12-20T11:18:15+01:00,trigger,,55,nominal
+2921.4,2026-12-20T11:18:15+01:00,capture_off,recording,55,nominal
+2924.4,2026-12-20T11:18:18+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,55,nominal
+2924.5,2026-12-20T11:18:18+01:00,capture_off,cooldown,55,nominal
+2924.5,2026-12-20T11:18:18+01:00,writer_ready,32ms 1080x1920 875704438 60fps Standard audio=true,55,nominal
+2930.5,2026-12-20T11:18:24+01:00,capture_on,watching,55,nominal
+2933.3,2026-12-20T11:18:27+01:00,near_miss,wins=3/8 peak=0.72 thr=0.40,55,nominal
+2933.4,2026-12-20T11:18:27+01:00,model_trigger,wins=4/8 peak=0.72 thr=0.40,55,nominal
+2933.4,2026-12-20T11:18:27+01:00,trigger,,55,nominal
+2933.4,2026-12-20T11:18:27+01:00,capture_off,recording,55,nominal
+2936.4,2026-12-20T11:18:30+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,55,nominal
+2936.4,2026-12-20T11:18:30+01:00,capture_off,cooldown,55,nominal
+2936.5,2026-12-20T11:18:30+01:00,writer_ready,35ms 1080x1920 875704438 60fps Standard audio=true,55,nominal
+2942.5,2026-12-20T11:18:36+01:00,capture_on,watching,55,nominal
+2944.1,2026-12-20T11:18:38+01:00,near_miss,wins=3/8 peak=0.67 thr=0.40,55,nominal
+2944.2,2026-12-20T11:18:38+01:00,model_trigger,wins=4/8 peak=0.84 thr=0.40,55,nominal
+2944.2,2026-12-20T11:18:38+01:00,trigger,,55,nominal
+2944.2,2026-12-20T11:18:38+01:00,capture_off,recording,55,nominal
+2947.3,2026-12-20T11:18:41+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,55,nominal
+2947.3,2026-12-20T11:18:41+01:00,capture_off,cooldown,55,nominal
+2947.3,2026-12-20T11:18:41+01:00,writer_ready,33ms 1080x1920 875704438 60fps Standard audio=true,55,nominal
+2952.6,2026-12-20T11:18:46+01:00,session_end,,55,nominal

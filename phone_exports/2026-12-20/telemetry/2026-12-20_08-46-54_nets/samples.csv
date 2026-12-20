@@ -1,0 +1,4 @@
+t_s,time,battery_pct,battery_state,low_power,thermal,brightness,cpu_pct,mem_mb,camera,model,recording,cooling_down,reason,capture,frames,frames_dropped,inferences,triggers,clips_saved,clips_discarded
+0.0,2026-12-20T08:46:54+01:00,100,unplugged,0,nominal,0.15,196.1,57.9,0,1,0,0,idle,1080p HD@60,0,0,0,0,0,0
+10.0,2026-12-20T08:47:04+01:00,100,unplugged,0,nominal,0.15,61.5,383.2,1,1,0,0,watching,1080p HD@60,587,0,227,0,0,0
+17.0,2026-12-20T08:47:11+01:00,100,unplugged,0,nominal,0.15,60.9,381.7,1,0,0,0,watching,1080p HD@60,1009,0,437,0,0,0

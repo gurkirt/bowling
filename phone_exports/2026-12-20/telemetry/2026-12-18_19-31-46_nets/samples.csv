@@ -1,0 +1,8 @@
+t_s,time,battery_pct,battery_state,low_power,thermal,brightness,cpu_pct,mem_mb,camera,model,recording,cooling_down,reason,capture,frames,frames_dropped,inferences,triggers,clips_saved,clips_discarded
+0.0,2026-12-18T19:31:46+01:00,100,unplugged,0,nominal,0.15,195.5,331.0,0,0,0,0,calibrating,1080p HD@60,0,0,0,0,0,0
+10.0,2026-12-18T19:31:56+01:00,100,unplugged,0,nominal,0.15,34.2,332.8,1,0,0,0,calibrating,1080p HD@60,587,0,0,0,0,0
+34.9,2026-12-18T19:32:21+01:00,100,unplugged,0,nominal,0.15,15.9,351.5,1,1,0,0,watching,1080p HD@60,1098,5,105,0,0,0
+40.0,2026-12-18T19:32:26+01:00,100,unplugged,0,nominal,0.15,60.4,363.2,1,1,0,0,watching,1080p HD@60,1395,5,245,0,0,0
+50.0,2026-12-18T19:32:36+01:00,100,unplugged,0,nominal,0.15,62.1,363.1,1,1,0,0,watching,1080p HD@60,1995,5,536,0,0,0
+60.0,2026-12-18T19:32:46+01:00,100,unplugged,0,nominal,0.15,10.9,348.6,0,1,0,0,watching,1080p HD@60,2223,5,558,1,0,0
+66.7,2026-12-18T19:32:53+01:00,100,unplugged,0,nominal,0.15,60.9,364.2,1,0,0,0,watching,1080p HD@60,2623,5,754,1,0,0

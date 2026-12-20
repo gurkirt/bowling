@@ -1,0 +1,10 @@
+t_s,time,battery_pct,battery_state,low_power,thermal,brightness,cpu_pct,mem_mb,camera,model,recording,cooling_down,reason,capture,frames,frames_dropped,inferences,triggers,clips_saved,clips_discarded
+0.0,2026-12-18T16:52:28+01:00,100,charging,0,nominal,0.25,195.9,179.2,0,0,0,0,calibrating,4K UHD@30,0,0,0,0,0,0
+10.0,2026-12-18T16:52:38+01:00,100,unplugged,0,nominal,0.25,25.6,477.8,1,0,0,0,calibrating,4K UHD@30,294,0,0,0,0,0
+20.0,2026-12-18T16:52:48+01:00,100,unplugged,0,nominal,0.25,25.4,477.9,1,0,0,0,calibrating,4K UHD@30,594,0,0,0,0,0
+30.0,2026-12-18T16:52:58+01:00,100,unplugged,0,nominal,0.25,21.9,477.0,1,0,0,0,calibrating,4K UHD@30,894,0,0,0,0,0
+40.0,2026-12-18T16:53:08+01:00,100,unplugged,0,nominal,0.25,52.6,533.2,1,1,0,0,watching,4K UHD@30,1193,1,161,0,0,0
+50.0,2026-12-18T16:53:18+01:00,100,unplugged,0,nominal,0.25,67.3,533.2,1,1,0,0,watching,4K UHD@30,1493,1,458,0,0,0
+60.0,2026-12-18T16:53:28+01:00,100,unplugged,0,nominal,0.25,18.9,573.7,0,0,0,1,cooldown,4K UHD@30,1560,149,480,1,0,0
+70.0,2026-12-18T16:53:38+01:00,100,unplugged,0,nominal,0.25,60.3,605.9,1,1,0,0,watching,4K UHD@30,1821,149,733,1,0,0
+72.8,2026-12-18T16:53:40+01:00,100,unplugged,0,nominal,0.25,101.0,612.5,1,0,0,0,watching,4K UHD@30,1906,149,818,1,0,0

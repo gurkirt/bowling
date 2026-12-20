@@ -1,0 +1,21 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-12-18T19:33:50+01:00,session_start,nets: Home · Home,100,nominal
+0.0,2026-12-18T19:33:50+01:00,capture_off,calibrating,100,nominal
+0.3,2026-12-18T19:33:51+01:00,audio_on,,100,nominal
+0.4,2026-12-18T19:33:51+01:00,writer_ready,13ms 2160x3840 875704438 60fps High audio=true,100,nominal
+2.3,2026-12-18T19:33:53+01:00,capture_on,watching,100,nominal
+2.4,2026-12-18T19:33:53+01:00,frame_dropped,FrameWasLate,100,nominal
+11.2,2026-12-18T19:34:02+01:00,near_miss,wins=3/8 peak=0.54 thr=0.40,100,nominal
+11.2,2026-12-18T19:34:02+01:00,model_trigger,wins=4/8 peak=0.54 thr=0.40,100,nominal
+11.2,2026-12-18T19:34:02+01:00,trigger,,100,nominal
+11.2,2026-12-18T19:34:02+01:00,capture_off,recording,100,nominal
+14.8,2026-12-18T19:34:05+01:00,clip_saved,pre=90 post=179 written=269 failed=0 maxQueue=90 setup=0ms audio=195 audioFailed=0,100,nominal
+14.9,2026-12-18T19:34:05+01:00,capture_off,cooldown,100,nominal
+14.9,2026-12-18T19:34:05+01:00,writer_ready,79ms 2160x3840 875704438 60fps High audio=true,100,nominal
+20.9,2026-12-18T19:34:11+01:00,capture_on,watching,100,nominal
+21.3,2026-12-18T19:34:12+01:00,frame_dropped,FrameWasLate,100,nominal
+22.4,2026-12-18T19:34:13+01:00,frame_dropped,FrameWasLate,100,nominal
+23.4,2026-12-18T19:34:14+01:00,frame_dropped,FrameWasLate,100,nominal
+27.3,2026-12-18T19:34:18+01:00,frame_dropped,FrameWasLate,100,nominal
+27.7,2026-12-18T19:34:18+01:00,watch_summary,stopped frames=178 peak=0.38 bestWins=0/8 thr=0.40,100,nominal
+27.7,2026-12-18T19:34:18+01:00,session_end,,100,nominal

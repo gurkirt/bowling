@@ -1,0 +1,18 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-12-18T16:52:28+01:00,session_start,nets: Home · Home,100,nominal
+5.6,2026-12-18T16:52:33+01:00,battery_state,unplugged,100,nominal
+34.4,2026-12-18T16:53:02+01:00,capture_on,watching,100,nominal
+34.5,2026-12-18T16:53:02+01:00,frame_dropped,FrameWasLate,100,nominal
+50.7,2026-12-18T16:53:18+01:00,near_miss,wins=3/8 peak=0.49 thr=0.40,100,nominal
+50.7,2026-12-18T16:53:18+01:00,model_trigger,wins=4/8 peak=0.59 thr=0.40,100,nominal
+50.7,2026-12-18T16:53:18+01:00,trigger,,100,nominal
+50.8,2026-12-18T16:53:18+01:00,capture_off,recording,100,nominal
+51.7,2026-12-18T16:53:19+01:00,frame_dropped,FrameWasLate,100,nominal
+52.9,2026-12-18T16:53:21+01:00,frame_dropped,FrameWasLate,100,nominal
+54.4,2026-12-18T16:53:22+01:00,frame_dropped,FrameWasLate,100,nominal
+55.4,2026-12-18T16:53:23+01:00,frame_dropped,FrameWasLate,100,nominal
+57.0,2026-12-18T16:53:25+01:00,clip_saved,pre=30 post=8 written=38 failed=0 maxQueue=38 setup=5354ms audio=124 audioFailed=0,100,nominal
+57.1,2026-12-18T16:53:25+01:00,capture_off,cooldown,100,nominal
+61.1,2026-12-18T16:53:29+01:00,capture_on,watching,100,nominal
+72.8,2026-12-18T16:53:40+01:00,watch_summary,stopped frames=338 peak=0.47 bestWins=1/8 thr=0.40,100,nominal
+72.8,2026-12-18T16:53:40+01:00,session_end,,100,nominal

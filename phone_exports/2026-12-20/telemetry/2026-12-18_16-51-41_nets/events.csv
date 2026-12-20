@@ -1,0 +1,5 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-12-18T16:51:41+01:00,session_start,nets: Home · Home,100,nominal
+0.0,2026-12-18T16:51:41+01:00,capture_off,calibrating,100,nominal
+0.5,2026-12-18T16:51:42+01:00,audio_on,,100,nominal
+13.7,2026-12-18T16:51:55+01:00,session_end,,100,nominal

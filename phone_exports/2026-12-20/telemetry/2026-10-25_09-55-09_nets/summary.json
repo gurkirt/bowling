@@ -1,0 +1,33 @@
+{
+  "battery_drain_pct" : 5.0000011920928955,
+  "battery_drain_pct_per_hour" : 25.913016138664798,
+  "battery_end_pct" : 90,
+  "battery_start_pct" : 95,
+  "clips_discarded" : 0,
+  "clips_saved" : 0,
+  "device" : "iPhone14,7",
+  "duration_s" : 694,
+  "end" : "2026-10-25T10:06:44+01:00",
+  "frames" : 15883,
+  "frames_dropped" : 2,
+  "inferences" : 13302,
+  "ios" : "26.6.2",
+  "kind" : "nets",
+  "label" : "Nets",
+  "max_thermal" : "nominal",
+  "settings" : {
+    "cooldown_s" : 4,
+    "frame_rate" : "30 fps",
+    "post_trigger_s" : 3.5,
+    "pre_trigger_s" : 1,
+    "required" : 4,
+    "resolution" : "1080p HD",
+    "score_threshold" : 0.5,
+    "window" : 8
+  },
+  "start" : "2026-10-25T09:55:09+01:00",
+  "thermal_seconds" : {
+    "nominal" : 694
+  },
+  "triggers" : 45
+}

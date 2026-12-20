@@ -1,0 +1,15 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-12-18T19:58:43+01:00,session_start,nets: Home · Home,100,nominal
+0.0,2026-12-18T19:58:43+01:00,capture_off,calibrating,100,nominal
+0.2,2026-12-18T19:58:43+01:00,audio_on,,100,nominal
+0.3,2026-12-18T19:58:43+01:00,frame_dropped,FrameWasLate,100,nominal
+1.3,2026-12-18T19:58:44+01:00,frame_dropped,OutOfBuffers,100,nominal
+1.4,2026-12-18T19:58:44+01:00,writer_ready,1048ms 2160x3840 875704438 60fps High audio=true,100,nominal
+3.7,2026-12-18T19:58:46+01:00,capture_on,watching,100,nominal
+3.8,2026-12-18T19:58:47+01:00,frame_dropped,FrameWasLate,100,nominal
+5.3,2026-12-18T19:58:48+01:00,watch_summary,stopped frames=44 peak=0.33 bestWins=0/8 thr=0.40,100,nominal
+5.3,2026-12-18T19:58:48+01:00,capture_off,watching-clip,100,nominal
+10.6,2026-12-18T19:58:53+01:00,capture_on,watching,100,nominal
+10.8,2026-12-18T19:58:54+01:00,frame_dropped,FrameWasLate,100,nominal
+25.2,2026-12-18T19:59:08+01:00,watch_summary,stopped frames=431 peak=0.30 bestWins=0/8 thr=0.40,100,nominal
+25.2,2026-12-18T19:59:08+01:00,session_end,,100,nominal

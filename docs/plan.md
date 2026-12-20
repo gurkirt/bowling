@@ -146,6 +146,19 @@ bulk). Revisit when misses become frequent.
   dense targets; non-bowler tracks as free hard negatives; SAM 3 for track annotation; measure
   per-delivery recall at a fixed false-triggers-per-over budget.
 
+### M — Ball path and speed (planned 2026-12-20)
+Track the ball from release to first impact (bat, pad, stumps) on the phone after each clip, and
+estimate release speed from a physical fit (gravity + drag) anchored on the bounce point. Gives
+line, length and replay zoom that follows the real ball as by-products. Full plan, phases and
+targets: [ball-tracking-plan.md](ball-tracking-plan.md). Replaces the earlier "240 fps, time over
+pitch length" idea; LiDAR stays ruled out (sunlight, sparse sampling, temporal smoothing).
+- [ ] Phase 0 (M1–M4): far-stump calibration, lens data per clip, radar ground-truth session.
+- [ ] Phase 1 (M5–M7): ball keyframe labelling.
+- [ ] Phase 2 (M8–M11): speed from hand labels in Python — go/no-go before any model.
+- [ ] Phase 3 (M12–M15): tiny heatmap ball detector + trajectory selection.
+- [ ] Phase 4 (M16–M20): on the phone; speed, pitch map, zoom from the path.
+- [ ] Phase 5 (M21–M23): people tracking to refine release.
+
 ### Not scheduled
 - **D. Calibration that doesn't nag** — D1 calibrate once per match ("camera hasn't moved"),
   D2 warn when stumps are too small, D3 zoom in calibration, D4 tilt level.
@@ -154,8 +167,6 @@ bulk). Revisit when misses become frequent.
   now (single dev phone).
 - **G. Match-day conditions** — G1 sunlight mode, G2 thermal throttling (after K data),
   G3 dim screen on tripod.
-- **Ball speed** — 240 fps capture + locked short exposure; time release → arrival over the known
-  pitch length. LiDAR ruled out (sunlight, sparse sampling, temporal smoothing).
 
 ---
 

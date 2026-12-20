@@ -1,0 +1,33 @@
+{
+  "battery_drain_pct" : 15.000003576278687,
+  "battery_drain_pct_per_hour" : 24.684914917857331,
+  "battery_end_pct" : 70,
+  "battery_start_pct" : 85,
+  "clips_discarded" : 0,
+  "clips_saved" : 0,
+  "device" : "iPhone14,7",
+  "duration_s" : 2187,
+  "end" : "2026-10-25T10:56:51+01:00",
+  "frames" : 45412,
+  "frames_dropped" : 0,
+  "inferences" : 37177,
+  "ios" : "26.6.2",
+  "kind" : "match",
+  "label" : "Maverick Practice v Practice Warriors",
+  "max_thermal" : "nominal",
+  "settings" : {
+    "cooldown_s" : 4,
+    "frame_rate" : "30 fps",
+    "post_trigger_s" : 3.5,
+    "pre_trigger_s" : 1,
+    "required" : 4,
+    "resolution" : "1080p HD",
+    "score_threshold" : 0.5,
+    "window" : 8
+  },
+  "start" : "2026-10-25T10:20:24+01:00",
+  "thermal_seconds" : {
+    "nominal" : 2187
+  },
+  "triggers" : 63
+}

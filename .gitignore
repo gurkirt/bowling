@@ -63,3 +63,6 @@ fastlane/test_output/
 # Generated plist variants
 *.plist~
 
+
+# Raw phone exports (clips, app database): copy with rsync, not git
+phone_data/

@@ -1,0 +1,9 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-10-26T07:59:37+01:00,session_start,match: Maverick Practice v Practice Warriors,95,nominal
+0.0,2026-10-26T07:59:37+01:00,capture_off,calibrating,95,nominal
+0.4,2026-10-26T07:59:38+01:00,audio_on,,95,nominal
+6.4,2026-10-26T07:59:44+01:00,capture_off,no-bowler,95,nominal
+9.3,2026-10-26T07:59:46+01:00,capture_on,watching,95,nominal
+10.8,2026-10-26T07:59:48+01:00,capture_off,entry-sheet,95,nominal
+13.7,2026-10-26T07:59:51+01:00,capture_on,watching,95,nominal
+16.0,2026-10-26T07:59:53+01:00,session_end,,95,nominal

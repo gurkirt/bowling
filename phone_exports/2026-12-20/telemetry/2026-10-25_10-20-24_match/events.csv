@@ -1,0 +1,308 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-10-25T10:20:24+01:00,session_start,match: Maverick Practice v Practice Warriors,85,nominal
+0.0,2026-10-25T10:20:24+01:00,capture_off,calibrating,85,nominal
+0.4,2026-10-25T10:20:24+01:00,audio_on,,85,nominal
+36.9,2026-10-25T10:21:01+01:00,capture_off,no-bowler,85,nominal
+69.0,2026-10-25T10:21:33+01:00,capture_on,watching,85,nominal
+174.5,2026-10-25T10:23:18+01:00,trigger,,85,nominal
+178.0,2026-10-25T10:23:22+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=25ms audio=194 audioFailed=0,85,nominal
+178.0,2026-10-25T10:23:22+01:00,capture_off,entry-sheet,85,nominal
+187.1,2026-10-25T10:23:31+01:00,capture_on,watching,85,nominal
+199.6,2026-10-25T10:23:43+01:00,trigger,,85,nominal
+203.1,2026-10-25T10:23:47+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=23ms audio=194 audioFailed=0,85,nominal
+203.1,2026-10-25T10:23:47+01:00,capture_off,entry-sheet,85,nominal
+204.7,2026-10-25T10:23:49+01:00,capture_off,cooldown,85,nominal
+207.2,2026-10-25T10:23:51+01:00,capture_on,watching,85,nominal
+218.3,2026-10-25T10:24:02+01:00,trigger,,85,nominal
+221.9,2026-10-25T10:24:06+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=22ms audio=194 audioFailed=0,85,nominal
+221.9,2026-10-25T10:24:06+01:00,capture_off,entry-sheet,85,nominal
+229.9,2026-10-25T10:24:14+01:00,capture_on,watching,85,nominal
+240.0,2026-10-25T10:24:24+01:00,trigger,,85,nominal
+243.6,2026-10-25T10:24:27+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=24ms audio=194 audioFailed=0,85,nominal
+243.6,2026-10-25T10:24:27+01:00,capture_off,entry-sheet,85,nominal
+252.4,2026-10-25T10:24:36+01:00,capture_on,watching,85,nominal
+263.4,2026-10-25T10:24:47+01:00,trigger,,85,nominal
+266.9,2026-10-25T10:24:51+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=25ms audio=194 audioFailed=0,85,nominal
+266.9,2026-10-25T10:24:51+01:00,capture_off,entry-sheet,85,nominal
+271.1,2026-10-25T10:24:55+01:00,capture_on,watching,85,nominal
+284.6,2026-10-25T10:25:08+01:00,trigger,,85,nominal
+288.1,2026-10-25T10:25:12+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=23ms audio=194 audioFailed=0,85,nominal
+288.2,2026-10-25T10:25:12+01:00,capture_off,entry-sheet,85,nominal
+294.8,2026-10-25T10:25:19+01:00,capture_off,no-bowler,85,nominal
+336.0,2026-10-25T10:26:00+01:00,capture_on,watching,85,nominal
+352.0,2026-10-25T10:26:16+01:00,capture_off,entry-sheet,85,nominal
+360.6,2026-10-25T10:26:24+01:00,capture_on,watching,85,nominal
+363.8,2026-10-25T10:26:28+01:00,trigger,,85,nominal
+367.4,2026-10-25T10:26:31+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=25ms audio=194 audioFailed=0,85,nominal
+367.4,2026-10-25T10:26:31+01:00,capture_off,entry-sheet,85,nominal
+371.2,2026-10-25T10:26:35+01:00,capture_off,cooldown,85,nominal
+371.4,2026-10-25T10:26:35+01:00,capture_on,watching,85,nominal
+382.1,2026-10-25T10:26:46+01:00,trigger,,85,nominal
+385.7,2026-10-25T10:26:50+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=24ms audio=194 audioFailed=0,85,nominal
+385.7,2026-10-25T10:26:50+01:00,capture_off,entry-sheet,85,nominal
+391.2,2026-10-25T10:26:55+01:00,capture_on,watching,85,nominal
+409.2,2026-10-25T10:27:13+01:00,capture_off,entry-sheet,85,nominal
+411.6,2026-10-25T10:27:15+01:00,capture_on,watching,85,nominal
+421.1,2026-10-25T10:27:25+01:00,trigger,,85,nominal
+424.7,2026-10-25T10:27:29+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=27ms audio=194 audioFailed=0,85,nominal
+424.7,2026-10-25T10:27:29+01:00,capture_off,entry-sheet,85,nominal
+427.4,2026-10-25T10:27:31+01:00,capture_off,cooldown,85,nominal
+428.7,2026-10-25T10:27:33+01:00,capture_on,watching,85,nominal
+453.6,2026-10-25T10:27:57+01:00,trigger,,85,nominal
+457.1,2026-10-25T10:28:01+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=24ms audio=195 audioFailed=0,85,nominal
+457.2,2026-10-25T10:28:01+01:00,capture_off,entry-sheet,85,nominal
+464.9,2026-10-25T10:28:09+01:00,capture_on,watching,85,nominal
+498.7,2026-10-25T10:28:43+01:00,capture_off,entry-sheet,85,nominal
+499.9,2026-10-25T10:28:44+01:00,capture_off,no-bowler,85,nominal
+506.9,2026-10-25T10:28:51+01:00,capture_on,watching,85,nominal
+532.9,2026-10-25T10:29:17+01:00,trigger,,85,nominal
+536.4,2026-10-25T10:29:20+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=22ms audio=194 audioFailed=0,85,nominal
+536.4,2026-10-25T10:29:20+01:00,capture_off,entry-sheet,85,nominal
+540.2,2026-10-25T10:29:24+01:00,capture_off,cooldown,85,nominal
+540.4,2026-10-25T10:29:24+01:00,capture_on,watching,85,nominal
+556.7,2026-10-25T10:29:41+01:00,trigger,,85,nominal
+560.3,2026-10-25T10:29:44+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=17ms audio=194 audioFailed=0,85,nominal
+560.3,2026-10-25T10:29:44+01:00,capture_off,entry-sheet,85,nominal
+560.6,2026-10-25T10:29:44+01:00,battery_level,80,80,nominal
+564.9,2026-10-25T10:29:49+01:00,capture_on,watching,80,nominal
+574.9,2026-10-25T10:29:59+01:00,trigger,,80,nominal
+578.4,2026-10-25T10:30:02+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=26ms audio=194 audioFailed=0,80,nominal
+578.4,2026-10-25T10:30:02+01:00,capture_off,entry-sheet,80,nominal
+584.2,2026-10-25T10:30:08+01:00,capture_on,watching,80,nominal
+589.3,2026-10-25T10:30:13+01:00,trigger,,80,nominal
+592.8,2026-10-25T10:30:17+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=21ms audio=195 audioFailed=0,80,nominal
+592.8,2026-10-25T10:30:17+01:00,capture_off,entry-sheet,80,nominal
+594.9,2026-10-25T10:30:19+01:00,capture_off,cooldown,80,nominal
+596.8,2026-10-25T10:30:21+01:00,capture_on,watching,80,nominal
+613.5,2026-10-25T10:30:37+01:00,trigger,,80,nominal
+617.1,2026-10-25T10:30:41+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=21ms audio=194 audioFailed=0,80,nominal
+617.1,2026-10-25T10:30:41+01:00,capture_off,entry-sheet,80,nominal
+619.2,2026-10-25T10:30:43+01:00,capture_off,cooldown,80,nominal
+621.1,2026-10-25T10:30:45+01:00,capture_on,watching,80,nominal
+628.1,2026-10-25T10:30:52+01:00,trigger,,80,nominal
+631.6,2026-10-25T10:30:55+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=21ms audio=195 audioFailed=0,80,nominal
+631.6,2026-10-25T10:30:56+01:00,capture_off,entry-sheet,80,nominal
+653.9,2026-10-25T10:31:18+01:00,capture_on,watching,80,nominal
+654.8,2026-10-25T10:31:19+01:00,trigger,,80,nominal
+654.8,2026-10-25T10:31:19+01:00,trigger_ignored,not armed,80,nominal
+660.5,2026-10-25T10:31:24+01:00,capture_off,entry-sheet,80,nominal
+663.0,2026-10-25T10:31:27+01:00,capture_on,watching,80,nominal
+674.7,2026-10-25T10:31:39+01:00,trigger,,80,nominal
+678.2,2026-10-25T10:31:42+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=22ms audio=195 audioFailed=0,80,nominal
+678.3,2026-10-25T10:31:42+01:00,capture_off,entry-sheet,80,nominal
+682.7,2026-10-25T10:31:47+01:00,capture_on,watching,80,nominal
+687.1,2026-10-25T10:31:51+01:00,trigger,,80,nominal
+690.7,2026-10-25T10:31:55+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=18ms audio=194 audioFailed=0,80,nominal
+690.7,2026-10-25T10:31:55+01:00,capture_off,entry-sheet,80,nominal
+695.8,2026-10-25T10:32:00+01:00,capture_on,watching,80,nominal
+706.1,2026-10-25T10:32:10+01:00,trigger,,80,nominal
+709.6,2026-10-25T10:32:13+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=23ms audio=194 audioFailed=0,80,nominal
+709.6,2026-10-25T10:32:13+01:00,capture_off,entry-sheet,80,nominal
+714.5,2026-10-25T10:32:18+01:00,capture_off,no-bowler,80,nominal
+717.6,2026-10-25T10:32:21+01:00,capture_on,watching,80,nominal
+738.0,2026-10-25T10:32:42+01:00,trigger,,80,nominal
+741.5,2026-10-25T10:32:45+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=22ms audio=194 audioFailed=0,80,nominal
+741.6,2026-10-25T10:32:45+01:00,capture_off,entry-sheet,80,nominal
+744.4,2026-10-25T10:32:48+01:00,capture_off,cooldown,80,nominal
+745.6,2026-10-25T10:32:49+01:00,capture_on,watching,80,nominal
+760.5,2026-10-25T10:33:04+01:00,trigger,,80,nominal
+764.1,2026-10-25T10:33:08+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=18ms audio=194 audioFailed=0,80,nominal
+764.1,2026-10-25T10:33:08+01:00,capture_off,entry-sheet,80,nominal
+767.0,2026-10-25T10:33:11+01:00,capture_off,cooldown,80,nominal
+768.1,2026-10-25T10:33:12+01:00,capture_on,watching,80,nominal
+785.0,2026-10-25T10:33:29+01:00,trigger,,80,nominal
+788.5,2026-10-25T10:33:32+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=24ms audio=194 audioFailed=0,80,nominal
+788.6,2026-10-25T10:33:32+01:00,capture_off,entry-sheet,80,nominal
+804.1,2026-10-25T10:33:48+01:00,capture_on,watching,80,nominal
+818.7,2026-10-25T10:34:03+01:00,trigger,,80,nominal
+822.2,2026-10-25T10:34:06+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=11ms audio=194 audioFailed=0,80,nominal
+822.3,2026-10-25T10:34:06+01:00,capture_off,entry-sheet,80,nominal
+827.2,2026-10-25T10:34:11+01:00,capture_on,watching,80,nominal
+843.6,2026-10-25T10:34:27+01:00,trigger,,80,nominal
+847.1,2026-10-25T10:34:31+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=23ms audio=195 audioFailed=0,80,nominal
+847.2,2026-10-25T10:34:31+01:00,capture_off,entry-sheet,80,nominal
+864.7,2026-10-25T10:34:49+01:00,capture_on,watching,80,nominal
+884.6,2026-10-25T10:35:08+01:00,trigger,,80,nominal
+888.1,2026-10-25T10:35:12+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=25ms audio=195 audioFailed=0,80,nominal
+888.1,2026-10-25T10:35:12+01:00,capture_off,entry-sheet,80,nominal
+890.2,2026-10-25T10:35:14+01:00,capture_off,no-bowler,80,nominal
+898.0,2026-10-25T10:35:22+01:00,capture_on,watching,80,nominal
+987.6,2026-10-25T10:36:51+01:00,capture_off,entry-sheet,80,nominal
+991.1,2026-10-25T10:36:55+01:00,capture_on,watching,80,nominal
+1003.6,2026-10-25T10:37:08+01:00,trigger,,80,nominal
+1007.2,2026-10-25T10:37:11+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=22ms audio=194 audioFailed=0,80,nominal
+1007.2,2026-10-25T10:37:11+01:00,capture_off,entry-sheet,80,nominal
+1011.0,2026-10-25T10:37:15+01:00,capture_off,cooldown,80,nominal
+1011.2,2026-10-25T10:37:15+01:00,capture_on,watching,80,nominal
+1024.8,2026-10-25T10:37:29+01:00,trigger,,80,nominal
+1028.3,2026-10-25T10:37:32+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=22ms audio=194 audioFailed=0,80,nominal
+1028.4,2026-10-25T10:37:32+01:00,capture_off,entry-sheet,80,nominal
+1036.2,2026-10-25T10:37:40+01:00,capture_on,watching,80,nominal
+1045.6,2026-10-25T10:37:49+01:00,trigger,,80,nominal
+1049.1,2026-10-25T10:37:53+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=19ms audio=194 audioFailed=0,80,nominal
+1049.1,2026-10-25T10:37:53+01:00,capture_off,entry-sheet,80,nominal
+1056.2,2026-10-25T10:38:00+01:00,capture_on,watching,80,nominal
+1064.9,2026-10-25T10:38:09+01:00,trigger,,80,nominal
+1068.4,2026-10-25T10:38:12+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=20ms audio=194 audioFailed=0,80,nominal
+1068.4,2026-10-25T10:38:12+01:00,capture_off,entry-sheet,80,nominal
+1073.4,2026-10-25T10:38:17+01:00,capture_on,watching,80,nominal
+1092.7,2026-10-25T10:38:37+01:00,trigger,,80,nominal
+1096.2,2026-10-25T10:38:40+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=22ms audio=194 audioFailed=0,80,nominal
+1096.2,2026-10-25T10:38:40+01:00,capture_off,entry-sheet,80,nominal
+1097.7,2026-10-25T10:38:42+01:00,capture_off,cooldown,80,nominal
+1100.2,2026-10-25T10:38:44+01:00,capture_on,watching,80,nominal
+1105.3,2026-10-25T10:38:49+01:00,trigger,,80,nominal
+1108.8,2026-10-25T10:38:53+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=24ms audio=195 audioFailed=0,80,nominal
+1108.8,2026-10-25T10:38:53+01:00,capture_off,entry-sheet,80,nominal
+1112.1,2026-10-25T10:38:56+01:00,capture_off,innings-over,80,nominal
+1119.0,2026-10-25T10:39:03+01:00,capture_off,no-bowler,80,nominal
+1150.9,2026-10-25T10:39:35+01:00,capture_on,watching,80,nominal
+1210.4,2026-10-25T10:40:34+01:00,trigger,,80,nominal
+1214.0,2026-10-25T10:40:38+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=22ms audio=194 audioFailed=0,80,nominal
+1214.0,2026-10-25T10:40:38+01:00,capture_off,entry-sheet,80,nominal
+1217.6,2026-10-25T10:40:41+01:00,battery_level,75,75,nominal
+1218.3,2026-10-25T10:40:42+01:00,capture_on,watching,75,nominal
+1234.9,2026-10-25T10:40:59+01:00,trigger,,75,nominal
+1238.5,2026-10-25T10:41:02+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=23ms audio=194 audioFailed=0,75,nominal
+1238.5,2026-10-25T10:41:02+01:00,capture_off,entry-sheet,75,nominal
+1242.0,2026-10-25T10:41:06+01:00,capture_off,cooldown,75,nominal
+1242.5,2026-10-25T10:41:06+01:00,capture_on,watching,75,nominal
+1261.5,2026-10-25T10:41:25+01:00,trigger,,75,nominal
+1265.0,2026-10-25T10:41:29+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=22ms audio=194 audioFailed=0,75,nominal
+1265.1,2026-10-25T10:41:29+01:00,capture_off,entry-sheet,75,nominal
+1267.9,2026-10-25T10:41:32+01:00,capture_off,cooldown,75,nominal
+1269.1,2026-10-25T10:41:33+01:00,capture_on,watching,75,nominal
+1281.9,2026-10-25T10:41:46+01:00,trigger,,75,nominal
+1285.4,2026-10-25T10:41:49+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=23ms audio=194 audioFailed=0,75,nominal
+1285.5,2026-10-25T10:41:49+01:00,capture_off,entry-sheet,75,nominal
+1289.2,2026-10-25T10:41:53+01:00,capture_off,cooldown,75,nominal
+1289.5,2026-10-25T10:41:53+01:00,capture_on,watching,75,nominal
+1304.5,2026-10-25T10:42:08+01:00,trigger,,75,nominal
+1308.1,2026-10-25T10:42:12+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=23ms audio=194 audioFailed=0,75,nominal
+1308.1,2026-10-25T10:42:12+01:00,capture_off,entry-sheet,75,nominal
+1309.6,2026-10-25T10:42:14+01:00,capture_off,cooldown,75,nominal
+1312.1,2026-10-25T10:42:16+01:00,capture_on,watching,75,nominal
+1321.4,2026-10-25T10:42:25+01:00,trigger,,75,nominal
+1324.9,2026-10-25T10:42:29+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=21ms audio=194 audioFailed=0,75,nominal
+1324.9,2026-10-25T10:42:29+01:00,capture_off,entry-sheet,75,nominal
+1326.7,2026-10-25T10:42:31+01:00,capture_off,no-bowler,75,nominal
+1330.9,2026-10-25T10:42:35+01:00,capture_on,watching,75,nominal
+1358.3,2026-10-25T10:43:02+01:00,trigger,,75,nominal
+1361.8,2026-10-25T10:43:06+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=21ms audio=195 audioFailed=0,75,nominal
+1361.8,2026-10-25T10:43:06+01:00,capture_off,entry-sheet,75,nominal
+1368.2,2026-10-25T10:43:12+01:00,capture_on,watching,75,nominal
+1383.5,2026-10-25T10:43:27+01:00,trigger,,75,nominal
+1387.0,2026-10-25T10:43:31+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=19ms audio=194 audioFailed=0,75,nominal
+1387.0,2026-10-25T10:43:31+01:00,capture_off,entry-sheet,75,nominal
+1393.3,2026-10-25T10:43:37+01:00,capture_on,watching,75,nominal
+1428.1,2026-10-25T10:44:12+01:00,capture_off,entry-sheet,75,nominal
+1429.5,2026-10-25T10:44:13+01:00,capture_on,watching,75,nominal
+1437.5,2026-10-25T10:44:21+01:00,trigger,,75,nominal
+1441.0,2026-10-25T10:44:25+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=19ms audio=194 audioFailed=0,75,nominal
+1441.0,2026-10-25T10:44:25+01:00,capture_off,entry-sheet,75,nominal
+1444.5,2026-10-25T10:44:28+01:00,capture_off,cooldown,75,nominal
+1445.1,2026-10-25T10:44:29+01:00,capture_on,watching,75,nominal
+1461.8,2026-10-25T10:44:46+01:00,trigger,,75,nominal
+1465.4,2026-10-25T10:44:49+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=17ms audio=194 audioFailed=0,75,nominal
+1465.4,2026-10-25T10:44:49+01:00,capture_off,entry-sheet,75,nominal
+1471.0,2026-10-25T10:44:55+01:00,capture_on,watching,75,nominal
+1501.6,2026-10-25T10:45:26+01:00,trigger,,75,nominal
+1501.9,2026-10-25T10:45:26+01:00,trigger,,75,nominal
+1501.9,2026-10-25T10:45:26+01:00,trigger_ignored,recording,75,nominal
+1505.2,2026-10-25T10:45:29+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=18ms audio=194 audioFailed=0,75,nominal
+1505.2,2026-10-25T10:45:29+01:00,capture_off,entry-sheet,75,nominal
+1515.0,2026-10-25T10:45:39+01:00,capture_on,watching,75,nominal
+1547.5,2026-10-25T10:46:11+01:00,trigger,,75,nominal
+1551.1,2026-10-25T10:46:15+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=23ms audio=195 audioFailed=0,75,nominal
+1551.1,2026-10-25T10:46:15+01:00,capture_off,entry-sheet,75,nominal
+1553.2,2026-10-25T10:46:17+01:00,capture_off,cooldown,75,nominal
+1555.1,2026-10-25T10:46:19+01:00,capture_on,watching,75,nominal
+1573.0,2026-10-25T10:46:37+01:00,trigger,,75,nominal
+1576.5,2026-10-25T10:46:40+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=20ms audio=195 audioFailed=0,75,nominal
+1576.6,2026-10-25T10:46:40+01:00,capture_off,entry-sheet,75,nominal
+1579.4,2026-10-25T10:46:43+01:00,capture_off,cooldown,75,nominal
+1580.6,2026-10-25T10:46:44+01:00,capture_on,watching,75,nominal
+1600.5,2026-10-25T10:47:04+01:00,trigger,,75,nominal
+1604.0,2026-10-25T10:47:08+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=24ms audio=195 audioFailed=0,75,nominal
+1604.1,2026-10-25T10:47:08+01:00,capture_off,entry-sheet,75,nominal
+1608.2,2026-10-25T10:47:12+01:00,capture_off,no-bowler,75,nominal
+1617.4,2026-10-25T10:47:21+01:00,capture_on,watching,75,nominal
+1636.6,2026-10-25T10:47:40+01:00,trigger,,75,nominal
+1640.1,2026-10-25T10:47:44+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=21ms audio=194 audioFailed=0,75,nominal
+1640.1,2026-10-25T10:47:44+01:00,capture_off,entry-sheet,75,nominal
+1649.3,2026-10-25T10:47:53+01:00,capture_on,watching,75,nominal
+1666.4,2026-10-25T10:48:10+01:00,capture_off,entry-sheet,75,nominal
+1667.7,2026-10-25T10:48:12+01:00,capture_on,watching,75,nominal
+1687.3,2026-10-25T10:48:31+01:00,capture_off,entry-sheet,75,nominal
+1690.6,2026-10-25T10:48:34+01:00,capture_on,watching,75,nominal
+1695.4,2026-10-25T10:48:39+01:00,trigger,,75,nominal
+1699.0,2026-10-25T10:48:43+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=20ms audio=194 audioFailed=0,75,nominal
+1699.0,2026-10-25T10:48:43+01:00,capture_off,entry-sheet,75,nominal
+1702.1,2026-10-25T10:48:46+01:00,capture_off,cooldown,75,nominal
+1703.0,2026-10-25T10:48:47+01:00,capture_on,watching,75,nominal
+1714.6,2026-10-25T10:48:58+01:00,trigger,,75,nominal
+1718.2,2026-10-25T10:49:02+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=18ms audio=195 audioFailed=0,75,nominal
+1718.2,2026-10-25T10:49:02+01:00,capture_off,entry-sheet,75,nominal
+1720.1,2026-10-25T10:49:04+01:00,capture_off,cooldown,75,nominal
+1722.2,2026-10-25T10:49:06+01:00,capture_on,watching,75,nominal
+1734.2,2026-10-25T10:49:18+01:00,trigger,,75,nominal
+1737.8,2026-10-25T10:49:22+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=20ms audio=194 audioFailed=0,75,nominal
+1737.8,2026-10-25T10:49:22+01:00,capture_off,entry-sheet,75,nominal
+1739.3,2026-10-25T10:49:23+01:00,capture_off,cooldown,75,nominal
+1742.0,2026-10-25T10:49:26+01:00,capture_on,watching,75,nominal
+1754.9,2026-10-25T10:49:39+01:00,trigger,,75,nominal
+1758.4,2026-10-25T10:49:42+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=20ms audio=194 audioFailed=0,75,nominal
+1758.4,2026-10-25T10:49:42+01:00,capture_off,entry-sheet,75,nominal
+1765.3,2026-10-25T10:49:49+01:00,capture_off,no-bowler,75,nominal
+1774.8,2026-10-25T10:49:59+01:00,capture_on,watching,75,nominal
+1779.6,2026-10-25T10:50:03+01:00,capture_off,entry-sheet,75,nominal
+1784.8,2026-10-25T10:50:09+01:00,capture_on,watching,75,nominal
+1787.2,2026-10-25T10:50:11+01:00,trigger,,75,nominal
+1790.7,2026-10-25T10:50:15+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=21ms audio=194 audioFailed=0,75,nominal
+1790.7,2026-10-25T10:50:15+01:00,capture_off,entry-sheet,75,nominal
+1796.6,2026-10-25T10:50:20+01:00,battery_level,70,70,nominal
+1797.3,2026-10-25T10:50:21+01:00,capture_on,watching,70,nominal
+1805.6,2026-10-25T10:50:29+01:00,trigger,,70,nominal
+1809.1,2026-10-25T10:50:33+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=20ms audio=194 audioFailed=0,70,nominal
+1809.2,2026-10-25T10:50:33+01:00,capture_off,entry-sheet,70,nominal
+1838.8,2026-10-25T10:51:03+01:00,capture_on,watching,70,nominal
+1851.4,2026-10-25T10:51:15+01:00,trigger,,70,nominal
+1855.0,2026-10-25T10:51:19+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=22ms audio=194 audioFailed=0,70,nominal
+1855.0,2026-10-25T10:51:19+01:00,capture_off,entry-sheet,70,nominal
+1861.5,2026-10-25T10:51:25+01:00,capture_on,watching,70,nominal
+1880.4,2026-10-25T10:51:44+01:00,trigger,,70,nominal
+1883.9,2026-10-25T10:51:48+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=21ms audio=194 audioFailed=0,70,nominal
+1883.9,2026-10-25T10:51:48+01:00,capture_off,entry-sheet,70,nominal
+1886.4,2026-10-25T10:51:50+01:00,capture_off,cooldown,70,nominal
+1887.9,2026-10-25T10:51:52+01:00,capture_on,watching,70,nominal
+1901.4,2026-10-25T10:52:05+01:00,trigger,,70,nominal
+1904.9,2026-10-25T10:52:09+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=19ms audio=194 audioFailed=0,70,nominal
+1905.0,2026-10-25T10:52:09+01:00,capture_off,entry-sheet,70,nominal
+1911.3,2026-10-25T10:52:15+01:00,capture_off,no-bowler,70,nominal
+1943.3,2026-10-25T10:52:47+01:00,capture_on,watching,70,nominal
+1974.9,2026-10-25T10:53:19+01:00,trigger,,70,nominal
+1978.5,2026-10-25T10:53:22+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=21ms audio=195 audioFailed=0,70,nominal
+1978.5,2026-10-25T10:53:22+01:00,capture_off,entry-sheet,70,nominal
+1998.1,2026-10-25T10:53:42+01:00,capture_on,watching,70,nominal
+2012.0,2026-10-25T10:53:56+01:00,trigger,,70,nominal
+2015.5,2026-10-25T10:53:59+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=19ms audio=194 audioFailed=0,70,nominal
+2015.5,2026-10-25T10:53:59+01:00,capture_off,entry-sheet,70,nominal
+2037.7,2026-10-25T10:54:22+01:00,capture_on,watching,70,nominal
+2054.6,2026-10-25T10:54:38+01:00,trigger,,70,nominal
+2058.1,2026-10-25T10:54:42+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=22ms audio=194 audioFailed=0,70,nominal
+2058.2,2026-10-25T10:54:42+01:00,capture_off,entry-sheet,70,nominal
+2065.1,2026-10-25T10:54:49+01:00,capture_on,watching,70,nominal
+2086.1,2026-10-25T10:55:10+01:00,trigger,,70,nominal
+2089.7,2026-10-25T10:55:14+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=30 setup=17ms audio=194 audioFailed=0,70,nominal
+2089.7,2026-10-25T10:55:14+01:00,capture_off,entry-sheet,70,nominal
+2092.2,2026-10-25T10:55:16+01:00,capture_off,cooldown,70,nominal
+2093.7,2026-10-25T10:55:18+01:00,capture_on,watching,70,nominal
+2114.6,2026-10-25T10:55:38+01:00,trigger,,70,nominal
+2118.1,2026-10-25T10:55:42+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=19ms audio=194 audioFailed=0,70,nominal
+2118.2,2026-10-25T10:55:42+01:00,capture_off,entry-sheet,70,nominal
+2132.7,2026-10-25T10:55:57+01:00,capture_on,watching,70,nominal
+2150.2,2026-10-25T10:56:14+01:00,trigger,,70,nominal
+2153.7,2026-10-25T10:56:18+01:00,clip_saved,pre=30 post=105 written=135 failed=0 maxQueue=31 setup=18ms audio=194 audioFailed=0,70,nominal
+2153.8,2026-10-25T10:56:18+01:00,capture_off,entry-sheet,70,nominal
+2156.3,2026-10-25T10:56:20+01:00,capture_off,innings-over,70,nominal
+2187.6,2026-10-25T10:56:51+01:00,session_end,,70,nominal

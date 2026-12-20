@@ -1,0 +1,6 @@
+t_s,time,event,detail,battery_pct,thermal
+0.0,2026-12-18T19:31:18+01:00,session_start,nets: Home · Home,100,nominal
+0.0,2026-12-18T19:31:18+01:00,capture_off,calibrating,100,nominal
+0.2,2026-12-18T19:31:18+01:00,audio_on,,100,nominal
+0.3,2026-12-18T19:31:18+01:00,writer_ready,44ms 1080x1920 875704438 60fps Standard audio=true,100,nominal
+19.6,2026-12-18T19:31:37+01:00,session_end,,100,nominal

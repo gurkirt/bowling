@@ -1,0 +1,5 @@
+t_s,time,battery_pct,battery_state,low_power,thermal,brightness,cpu_pct,mem_mb,camera,model,recording,cooling_down,reason,capture,frames,frames_dropped,inferences,triggers,clips_saved,clips_discarded
+0.0,2026-12-18T19:33:50+01:00,100,unplugged,0,nominal,0.15,115.9,62.5,0,1,0,0,idle,4K UHD@60,0,0,0,0,0,0
+10.0,2026-12-18T19:34:00+01:00,100,unplugged,0,nominal,0.15,70.3,1222.2,1,1,0,0,watching,4K UHD@60,574,10,226,0,0,0
+20.0,2026-12-18T19:34:10+01:00,100,unplugged,0,nominal,0.15,21.7,1241.0,0,0,0,1,cooldown,4K UHD@60,868,10,265,1,0,0
+27.7,2026-12-18T19:34:18+01:00,100,unplugged,0,nominal,0.15,97.5,1330.5,1,0,0,0,watching,4K UHD@60,1193,70,443,1,0,0
