@@ -5,7 +5,7 @@
 //  Tag mode for a nets session: batters on the left, the clip in the middle, bowlers on
 //  the right. Tap a name to tag the clip on screen; swipe up / down in the middle for the
 //  next / previous clip. Each side ends with "No batter" / "No bowler". The squad can be
-//  edited from here.
+//  edited from here. "Not a ball" removes a false trigger (kept for training).
 //
 
 import SwiftUI
@@ -106,6 +106,13 @@ struct NetsTagModeView: View {
                     }
             )
             stepper
+            Button(role: .destructive) { notABall() } label: {
+                Label("Not a ball", systemImage: "xmark.circle")
+                    .font(.footnote.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .disabled(current == nil)
         }
         .frame(maxWidth: .infinity)
     }
@@ -217,6 +224,17 @@ struct NetsTagModeView: View {
         guard let d = current else { return }
         d.bowlerID = id
         if autoNext { advanceAfterTag() }
+    }
+
+    /// A false trigger: out of the session (kept as a training example); the next clip
+    /// takes its place.
+    private func notABall() {
+        guard let d = current else { return }
+        d.keepAsNotBall()
+        session.deliveries.removeAll { $0.id == d.id }
+        context.delete(d)
+        loadedClip = nil
+        rebuildOrder(keepCurrent: true)
     }
 
     private func advanceAfterTag() {

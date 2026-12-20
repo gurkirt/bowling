@@ -12,6 +12,8 @@ import Photos
 extension Notification.Name {
     /// Posted by `VideoWriter` when a triggered clip finishes writing. Object is the file URL.
     static let newClipSaved = Notification.Name("CricReelNewClipSaved")
+    /// A near-miss clip was saved for review (object: its URL).
+    static let nearMissClipSaved = Notification.Name("CricReelNearMissClipSaved")
 }
 
 enum ClipStore {

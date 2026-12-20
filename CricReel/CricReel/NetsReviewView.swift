@@ -31,6 +31,9 @@ struct NetSessionView: View {
     @State private var editingSquad = false
     @State private var showingInfo = false
     @State private var sessionLink: URL?
+    /// Near-miss clips waiting for review ("possible missed balls").
+    @State private var nearMisses = 0
+    @State private var reviewingNearMisses = false
     @ObservedObject private var cloud = CloudSync.shared
 
     /// Chip filter: everyone, the untagged clips, or one player.
@@ -60,6 +63,7 @@ struct NetSessionView: View {
             VStack(alignment: .leading, spacing: 22) {
                 header(lookup)
                 actionTiles
+                if nearMisses > 0 { nearMissCard }
                 if session.deliveries.isEmpty {
                     emptyState
                 } else {
@@ -109,10 +113,16 @@ struct NetSessionView: View {
                     }
                     .disabled(selection.isEmpty)
                     Spacer()
-                    Button(role: .destructive) {
-                        delete(session.deliveries.filter { selection.contains($0.id) })
-                        selection.removeAll()
-                    } label: { Label("Delete", systemImage: "trash") }
+                    Menu {
+                        Button(role: .destructive) {
+                            notBalls(session.deliveries.filter { selection.contains($0.id) })
+                            selection.removeAll()
+                        } label: { Label("Not Balls (keep for training)", systemImage: "xmark.circle") }
+                        Button(role: .destructive) {
+                            delete(session.deliveries.filter { selection.contains($0.id) })
+                            selection.removeAll()
+                        } label: { Label("Delete", systemImage: "trash") }
+                    } label: { Label("Remove", systemImage: "trash") }
                     .disabled(selection.isEmpty)
                 }
             }
@@ -131,6 +141,9 @@ struct NetSessionView: View {
         .fullScreenCover(isPresented: $showingTagMode) { NetsTagModeView(session: session) }
         .sheet(isPresented: $editingSquad) { NetSquadEditor(session: session) }
         .sheet(isPresented: $showingInfo) { NetSessionInfoSheet(session: session) }
+        .fullScreenCover(isPresented: $reviewingNearMisses, onDismiss: refreshNearMisses) {
+            NearMissReviewView(session: session)
+        }
         .sensoryFeedback(.selection, trigger: selection)
         .onAppear {
             // Back from capture via "End & Tag Clips".
@@ -139,6 +152,7 @@ struct NetSessionView: View {
                 if !session.deliveries.isEmpty { showingTagMode = true }
             }
         }
+        .onAppear(perform: refreshNearMisses)
         .task(id: "\(cloud.isSignedIn)-\(cloud.isSyncing)") {
             // Only once something of this session is in Drive (don't create empty folders).
             guard cloud.isSignedIn, session.deliveries.contains(where: { $0.cloudFileID != nil }) else { return }
@@ -407,6 +421,9 @@ struct NetSessionView: View {
             }
         }
         Divider()
+        Button(role: .destructive) { notBalls([d]) } label: {
+            Label("Not a Ball (keep for training)", systemImage: "xmark.circle")
+        }
         Button(role: .destructive) { delete([d]) } label: { Label("Delete", systemImage: "trash") }
     }
 
@@ -473,6 +490,40 @@ struct NetSessionView: View {
             .compactMap { $0.clipFilename }
             .filter { ClipStore.clipExists($0) }
             .map { ClipStore.url(forClip: $0) }
+    }
+
+    /// False triggers: out of the session, kept as training examples.
+    private func notBalls(_ deliveries: [NetDelivery]) {
+        for d in deliveries {
+            d.keepAsNotBall()
+            session.deliveries.removeAll { $0.id == d.id }
+            context.delete(d)
+        }
+    }
+
+    private func refreshNearMisses() {
+        nearMisses = TrainingClips.maybeClips(session: session.id).count
+    }
+
+    /// "3 possible missed balls · Review".
+    private var nearMissCard: some View {
+        Button { reviewingNearMisses = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "questionmark.circle.fill").font(.title2).foregroundStyle(.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(nearMisses == 1 ? "1 possible missed ball" : "\(nearMisses) possible missed balls")
+                        .font(.subheadline.weight(.semibold))
+                    Text("Detection came close. Real balls join the session.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text("Review").font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+            }
+            .padding(12)
+            .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func delete(_ deliveries: [NetDelivery]) {

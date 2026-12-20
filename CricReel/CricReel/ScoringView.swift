@@ -491,7 +491,8 @@ struct ScoringView: View {
 
     private func deletePendingClip() {
         guard let name = pendingClipFilename else { return }
-        try? FileManager.default.removeItem(at: ClipStore.url(forClip: name))
+        // Not a delivery: kept as a training example rather than deleted.
+        TrainingClips.keep(ClipStore.url(forClip: name), as: .notBall, move: true)
         pendingClipFilename = nil
         Telemetry.shared.count(.clipDiscarded)
         Telemetry.shared.event("clip_discarded", "match")

@@ -32,6 +32,9 @@ struct ClipMeta: Codable, Equatable {
     var stumpBox: StumpBox
     /// Recording settings when the clip was taken.
     var capture: CaptureSettings?
+    /// The model's action score for each frame it scored in the ~3 s before the trigger,
+    /// on the clip's clock (seconds from the clip start), for tuning the trigger offline.
+    var scores: [ScorePoint]? = nil
 
     static func url(forClip clipURL: URL) -> URL {
         clipURL.deletingPathExtension().appendingPathExtension("json")
@@ -53,6 +56,13 @@ struct ClipMeta: Codable, Equatable {
     static func delete(forClip clipURL: URL) {
         try? FileManager.default.removeItem(at: url(forClip: clipURL))
     }
+}
+
+/// One model score: `t` in seconds (the capture clock while detecting, the clip's clock
+/// once saved in ClipMeta) and the frame's action score.
+struct ScorePoint: Codable, Equatable {
+    var t: Double
+    var score: Float
 }
 
 /// How replays move the view.

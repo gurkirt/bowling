@@ -6,6 +6,11 @@
 //  (ScoringView) and Nets mode so both use the same capture pipeline, stump calibration,
 //  status overlay and power rules. Reports into Telemetry.
 //
+//  Heat guard: an iPhone 14 recording 4K60 for an hour overheats (2026-12-20: "serious"
+//  after 3½ min, "critical" for 26 min, a third of the frames dropped, near-misses instead
+//  of triggers). When the phone gets hot, recording steps down for the rest of the screen:
+//  "serious" → 1080p, "critical" → 1080p 30 fps. Never in the middle of a clip.
+//
 
 import SwiftUI
 import Combine
@@ -23,6 +28,21 @@ final class CaptureRig: ObservableObject {
     private var lastRequest: (capture: Bool, calibrating: Bool, live: Bool, reason: String)?
     private var bag = Set<AnyCancellable>()
 
+    /// How far recording has stepped down because the phone is hot (see top of file).
+    enum HeatStep: Int, Comparable {
+        case none, hd, hd30
+        static func < (a: HeatStep, b: HeatStep) -> Bool { a.rawValue < b.rawValue }
+    }
+    @Published private(set) var heatStep = HeatStep.none
+    /// The step changed during a clip; apply it when the clip is written.
+    private var heatChangePending = false
+
+    /// Where a near-miss clip goes (Nets sets this, with who is batting / bowling); nil
+    /// keeps none. At most `nearMissLimit` per screen.
+    var nearMissDestination: (() -> URL?)?
+    private var nearMissCount = 0
+    private let nearMissLimit = 40
+
     init() {
         // Re-publish the parts' changes so a view observing the rig redraws.
         camera.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
@@ -36,7 +56,12 @@ final class CaptureRig: ObservableObject {
         writer.$isRecording.removeDuplicates().dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] recording in
-                guard let self, let r = self.lastRequest else { return }
+                guard let self else { return }
+                if !recording && self.heatChangePending {
+                    self.heatChangePending = false
+                    self.applySettings()
+                }
+                guard let r = self.lastRequest else { return }
                 // A finished clip starts the cooldown, which the screen applies itself; only a
                 // failed clip (no cooldown) needs the model switched back on here.
                 if !recording && self.writer.isCoolingDown { return }
@@ -57,17 +82,33 @@ final class CaptureRig: ObservableObject {
             writer?.addFrame(sampleBuffer)
             model?.processFrame(sampleBuffer)
         }
-        model.onTriggerDetected = { [weak writer] in
+        model.onTriggerDetected = { [weak writer] scores in
             Telemetry.shared.count(.trigger)
             Telemetry.shared.event("trigger")
-            writer?.triggerRecording()
+            writer?.triggerRecording(scores: scores)
         }
+        model.onNearMiss = { [weak self] ago, scores in
+            guard let self, SettingsStore.shared.keepNearMisses,
+                  self.nearMissCount < self.nearMissLimit, !self.writer.isRecording,
+                  let url = self.nearMissDestination?() else { return }
+            self.nearMissCount += 1
+            Telemetry.shared.event("near_miss_clip", String(format: "after %.2fs", ago))
+            self.writer.triggerRecording(scores: scores, nearMiss: url, triggerAgo: ago)
+        }
+        NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.checkHeat() }
+            .store(in: &bag)
     }
 
     /// Call when the capture screen appears.
     @MainActor
     func begin(telemetryKind: String, label: String) {
         writer.startCamera()
+        heatStep = .none
+        heatChangePending = false
+        nearMissCount = 0
+        checkHeat(applyNow: false)
         applySettings()
         // Deliveries can be minutes apart; the scorer shouldn't have to wake the phone.
         UIApplication.shared.isIdleTimerDisabled = true
@@ -90,12 +131,46 @@ final class CaptureRig: ObservableObject {
 
     func applySettings() {
         let settings = SettingsStore.shared
-        let cfg = settings.recordingConfiguration
+        let cfg = Self.configuration(settings.recordingConfiguration, heat: heatStep)
         camera.updateConfiguration(cfg)
         writer.updateConfiguration(cfg)
         model.scoreThreshold = settings.scoreThreshold
         model.windowSize = settings.windowSize
         model.requiredActionCount = settings.requiredActionCount
+    }
+
+    /// Settings stepped down for a hot phone.
+    static func configuration(_ cfg: RecordingConfiguration, heat: HeatStep) -> RecordingConfiguration {
+        guard heat != .none else { return cfg }
+        return RecordingConfiguration(resolution: .hd1080,
+                                      frameRate: heat == .hd30 ? .fps30 : cfg.frameRate,
+                                      quality: cfg.quality, shutter: cfg.shutter,
+                                      preTriggerDuration: cfg.preTriggerDuration,
+                                      postTriggerDuration: cfg.postTriggerDuration,
+                                      cooldownDuration: cfg.cooldownDuration)
+    }
+
+    /// The step for a thermal state and the user's settings; it only ever goes up while a
+    /// capture screen is open, so recording doesn't flip back and forth.
+    static func heatStep(for state: ProcessInfo.ThermalState, settings cfg: RecordingConfiguration,
+                         current: HeatStep) -> HeatStep {
+        var wanted = HeatStep.none
+        switch state {
+        case .serious:  wanted = cfg.resolution == .uhd4k ? .hd : .none
+        case .critical: wanted = cfg.resolution == .uhd4k || cfg.frameRate == .fps60 ? .hd30 : .none
+        default:        break
+        }
+        return max(current, wanted)
+    }
+
+    private func checkHeat(applyNow: Bool = true) {
+        let state = ProcessInfo.processInfo.thermalState
+        let step = Self.heatStep(for: state, settings: SettingsStore.shared.recordingConfiguration, current: heatStep)
+        guard step != heatStep else { return }
+        heatStep = step
+        Telemetry.shared.event("heat_step", step == .hd30 ? "1080p 30fps" : "1080p")
+        guard applyNow else { return }
+        if writer.isRecording { heatChangePending = true } else { applySettings() }
     }
 
     /// Drive camera + model together. `live` keeps the camera and its preview running with
@@ -146,7 +221,7 @@ final class CaptureRig: ObservableObject {
 // MARK: - Status shown over the live preview
 
 enum CaptureStatus: Equatable {
-    case noCamera, waiting(String), paused, cooldown(Int), recording, starting, watching
+    case noCamera, waiting(String), paused, cooldown(Int), recording, nearMiss, starting, watching
 }
 
 extension CaptureRig {
@@ -156,7 +231,7 @@ extension CaptureRig {
         if !camera.isAuthorized { return .noCamera }
         if paused { return .paused }
         if let waitingFor { return .waiting(waitingFor) }
-        if writer.isRecording { return .recording }
+        if writer.isRecording { return writer.isRecordingNearMiss ? .nearMiss : .recording }
         if writer.isCoolingDown { return .cooldown(writer.cooldownRemaining) }
         if writer.isReadyForTrigger { return .watching }
         return .starting
@@ -180,6 +255,7 @@ struct CapturePreview: View {
                 Color.black
             }
             statusOverlay
+            warnings
         }
         .aspectRatio(9.0 / 16.0, contentMode: .fit)  // full portrait frame
         .frame(maxWidth: .infinity, maxHeight: maxHeight)
@@ -194,6 +270,8 @@ struct CapturePreview: View {
         switch status {
         case .recording:
             cornerPill("record.circle.fill", "REC", .red)
+        case .nearMiss:
+            cornerPill("questionmark.circle.fill", "Near miss", .gray)
         case .watching:
             cornerPill("dot.radiowaves.left.and.right", "Watching", .green)
         case .starting:
@@ -211,6 +289,32 @@ struct CapturePreview: View {
         case .noCamera:
             centered("video.slash.fill", "Camera needed", .white)
         }
+    }
+
+    /// Hot phone (top right) and camera moved (bottom; tapping the preview recalibrates).
+    private var warnings: some View {
+        VStack {
+            if rig.heatStep != .none {
+                HStack {
+                    Spacer()
+                    Label(rig.heatStep == .hd30 ? "Hot · 1080p 30" : "Hot · 1080p", systemImage: "thermometer.high")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Color.orange.opacity(0.9), in: Capsule())
+                }
+            }
+            Spacer()
+            if rig.model.cameraMoved {
+                Label("Camera moved · tap to recalibrate", systemImage: "viewfinder")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .background(Color.red.opacity(0.9), in: Capsule())
+            }
+        }
+        .padding(8)
+        .allowsHitTesting(false)
     }
 
     private func centered(_ icon: String, _ text: String, _ color: Color) -> some View {
@@ -271,6 +375,7 @@ struct CaptureCalibrationPanel: View {
     var body: some View {
         StumpCalibrationView(frame: rig.model.fullFramePreview, box: $stumpBox) {
             rig.model.stumpBox = stumpBox
+            rig.model.requestAnchor()
             onDone()
         }
     }

@@ -21,6 +21,9 @@
 		BFIL095 /* NetsTagModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF095 /* NetsTagModeView.swift */; };
 		BFIL096 /* PlayerPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF096 /* PlayerPickerSheet.swift */; };
 		BFIL097 /* ClipZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF097 /* ClipZoom.swift */; };
+		BFIL101 /* NearMissReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF101 /* NearMissReviewView.swift */; };
+		BFIL100 /* TrainingClips.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF100 /* TrainingClips.swift */; };
+		BFIL099 /* CameraCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF099 /* CameraCheck.swift */; };
 		BFIL098 /* ClipPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF098 /* ClipPlayer.swift */; };
 		BFIL088 /* BallFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF088 /* BallFilter.swift */; };
 		BFIL087 /* MatchSharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF087 /* MatchSharing.swift */; };
@@ -66,6 +69,7 @@
 		BFIL067 /* CloudLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF067 /* CloudLayoutTests.swift */; };
 		BFIL068 /* NetSquadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF068 /* NetSquadTests.swift */; };
 		BFIL069 /* ClipZoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF069 /* ClipZoomTests.swift */; };
+		BFIL102 /* CameraCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF102 /* CameraCheckTests.swift */; };
 		BFIL065 /* BallFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF065 /* BallFilterTests.swift */; };
 		BFIL066 /* BallCorrectionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF066 /* BallCorrectionsTests.swift */; };
 		BFIL064 /* HighlightBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FREF064 /* HighlightBuilderTests.swift */; };
@@ -96,6 +100,9 @@
 		FREF095 /* NetsTagModeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetsTagModeView.swift; sourceTree = "<group>"; };
 		FREF096 /* PlayerPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerPickerSheet.swift; sourceTree = "<group>"; };
 		FREF097 /* ClipZoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipZoom.swift; sourceTree = "<group>"; };
+		FREF101 /* NearMissReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearMissReviewView.swift; sourceTree = "<group>"; };
+		FREF100 /* TrainingClips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingClips.swift; sourceTree = "<group>"; };
+		FREF099 /* CameraCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraCheck.swift; sourceTree = "<group>"; };
 		FREF098 /* ClipPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipPlayer.swift; sourceTree = "<group>"; };
 		FREF088 /* BallFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallFilter.swift; sourceTree = "<group>"; };
 		FREF087 /* MatchSharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchSharing.swift; sourceTree = "<group>"; };
@@ -141,6 +148,7 @@
 		FREF067 /* CloudLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLayoutTests.swift; sourceTree = "<group>"; };
 		FREF068 /* NetSquadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetSquadTests.swift; sourceTree = "<group>"; };
 		FREF069 /* ClipZoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipZoomTests.swift; sourceTree = "<group>"; };
+		FREF102 /* CameraCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraCheckTests.swift; sourceTree = "<group>"; };
 		FREF065 /* BallFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallFilterTests.swift; sourceTree = "<group>"; };
 		FREF066 /* BallCorrectionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallCorrectionsTests.swift; sourceTree = "<group>"; };
 		FREF064 /* HighlightBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighlightBuilderTests.swift; sourceTree = "<group>"; };
@@ -201,6 +209,9 @@
 				FREF095 /* NetsTagModeView.swift */,
 				FREF096 /* PlayerPickerSheet.swift */,
 				FREF097 /* ClipZoom.swift */,
+				FREF101 /* NearMissReviewView.swift */,
+				FREF100 /* TrainingClips.swift */,
+				FREF099 /* CameraCheck.swift */,
 				FREF098 /* ClipPlayer.swift */,
 				FREF088 /* BallFilter.swift */,
 				FREF087 /* MatchSharing.swift */,
@@ -261,6 +272,7 @@
 				FREF067 /* CloudLayoutTests.swift */,
 				FREF068 /* NetSquadTests.swift */,
 				FREF069 /* ClipZoomTests.swift */,
+				FREF102 /* CameraCheckTests.swift */,
 				FREF065 /* BallFilterTests.swift */,
 				FREF066 /* BallCorrectionsTests.swift */,
 				FREF064 /* HighlightBuilderTests.swift */,
@@ -383,6 +395,9 @@
 				BFIL095 /* NetsTagModeView.swift in Sources */,
 				BFIL096 /* PlayerPickerSheet.swift in Sources */,
 				BFIL097 /* ClipZoom.swift in Sources */,
+				BFIL101 /* NearMissReviewView.swift in Sources */,
+				BFIL100 /* TrainingClips.swift in Sources */,
+				BFIL099 /* CameraCheck.swift in Sources */,
 				BFIL098 /* ClipPlayer.swift in Sources */,
 				BFIL088 /* BallFilter.swift in Sources */,
 				BFIL087 /* MatchSharing.swift in Sources */,
@@ -432,6 +447,7 @@
 				BFIL067 /* CloudLayoutTests.swift in Sources */,
 				BFIL068 /* NetSquadTests.swift in Sources */,
 				BFIL069 /* ClipZoomTests.swift in Sources */,
+				BFIL102 /* CameraCheckTests.swift in Sources */,
 				BFIL065 /* BallFilterTests.swift in Sources */,
 				BFIL066 /* BallCorrectionsTests.swift in Sources */,
 				BFIL064 /* HighlightBuilderTests.swift in Sources */,

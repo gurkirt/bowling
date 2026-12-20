@@ -370,6 +370,13 @@ struct DetectionSettingsView: View {
                 Text("A delivery is saved when enough of the most recent frames look like a bowling action.")
             }
             Section {
+                Toggle("Keep near-misses to review", isOn: $settings.keepNearMisses)
+            } header: {
+                Text("Nets")
+            } footer: {
+                Text("When detection comes one frame short, the clip is kept as a possible missed ball. Review them on the session page: real balls join the session, and both kinds help train the model.")
+            }
+            Section {
                 Button("Reset to defaults") {
                     withAnimation {
                         settings.scoreThreshold = 0.4

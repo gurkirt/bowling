@@ -47,6 +47,9 @@ final class SettingsStore: ObservableObject {
     @Published var scoreThreshold: Double { didSet { persist() } }
     @Published var windowSize: Int { didSet { persist() } }
     @Published var requiredActionCount: Int { didSet { persist() } }
+    /// Nets: save a clip when detection comes one frame short of a trigger, to review as
+    /// a possible missed ball (and to train the model).
+    @Published var keepNearMisses: Bool { didSet { persist() } }
 
     /// Seconds into each highlight clip before the result (badge + score change)
     /// appears. Capped at 1s before the clip ends when burned in.
@@ -100,6 +103,7 @@ final class SettingsStore: ObservableObject {
         scoreThreshold = threshold
         windowSize = d.object(forKey: "win") as? Int ?? 8
         requiredActionCount = d.object(forKey: "req") as? Int ?? 4
+        keepNearMisses = d.object(forKey: "keepNearMisses") as? Bool ?? true
         overlayRevealDelay = d.object(forKey: "overlayDelay") as? Double ?? 1.0
         autoSaveReelsToPhotos = d.object(forKey: "autoSaveReels") as? Bool ?? false
         followBallZoom = d.object(forKey: "followBallZoom") as? Bool ?? true
@@ -142,6 +146,7 @@ final class SettingsStore: ObservableObject {
         d.set(scoreThreshold, forKey: "thr")
         d.set(windowSize, forKey: "win")
         d.set(requiredActionCount, forKey: "req")
+        d.set(keepNearMisses, forKey: "keepNearMisses")
         d.set(overlayRevealDelay, forKey: "overlayDelay")
         d.set(autoSaveReelsToPhotos, forKey: "autoSaveReels")
         d.set(followBallZoom, forKey: "followBallZoom")

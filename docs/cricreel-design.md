@@ -75,6 +75,45 @@ CameraManager ──frame──▶ VideoWriter.addFrame   (pre-trigger ring, enc
 - **Preview rendering.** The preview is a downscaled full frame, rendered on its own queue at about 8 fps with a busy flag. It never slows the camera thread.
 - **Uploads paused.** Cloud uploads pause while a capture screen is open.
 
+### Keeping detection healthy — `CameraCheck.swift`, `TrainingClips.swift`, `NearMissReviewView.swift`
+
+Added after the 20 Dec 2026 nets session (293 clips). At 4K60 the phone ran hot, dropped a third
+of its frames and produced 29 near-misses. At 1080p60 it stayed cool and had 8.
+
+- **Heat guard (`CaptureRig`).** When the phone reaches "serious", 4K steps down to 1080p. At
+  "critical", it steps down to 1080p 30 fps. It doesn't step back up while the screen is open, and
+  never changes in the middle of a clip. A "Hot · 1080p" pill shows on the preview. Each clip's
+  ClipMeta records the size and frame rate actually used.
+- **Inference off the camera thread.** Cutting the crops and running the model both happen on the
+  model's queue, one frame at a time. A frame that arrives while the model is busy is skipped.
+- **Framing hint.** While calibrating, `FramingAdvice` compares the stump box with the training
+  videos (stump height 13–21% of the frame height, centre 44–56% across, base 74–92% down) and
+  says "move back", "move closer", "turn left", "turn right", "tilt up" or "tilt down".
+- **Camera moved.** Saving a calibration also saves a 48×48 grey patch of the stumps
+  (`StumpAnchor`). Every 3 s the live frame is searched for it, within half a stump height each
+  way, using normalised cross-correlation. Either of these flags "Camera moved · tap to
+  recalibrate":
+  - the patch found shifted in 3 checks running;
+  - nothing like it found for 30 s.
+
+  This matters because calibration is reused for 3 h.
+- **Score trace.** Each clip's ClipMeta holds the model's scores from the ~3 s before the trigger,
+  on the clip's clock, so the trigger rule can be tuned offline.
+- **Near-misses (nets).** In past sessions, a near-miss (one frame short) either became a trigger
+  within 0.15 s or never did. So half a second without a trigger makes it a lone near-miss. Its
+  clip is saved to `Documents/Maybe/<session>/` with who was batting and bowling. There is no
+  cooldown, and at most 40 are kept per screen. The session page offers "N possible missed balls ·
+  Review":
+  - "It's a ball" adds the clip to the session in time order;
+  - "Not a ball" keeps it for training only.
+
+  Setting: Detection → Keep near-misses to review.
+- **Training clips.** False triggers can be marked "Not a ball" in four places: capture ("Last
+  wasn't a ball"), the session page, tag mode, and the match entry sheet's discard. The clip
+  leaves the session but goes to `Documents/Training/not_ball/`. Reviewed near-misses go to
+  `missed_ball/` (copied) or `near_miss/`. Each clip keeps its ClipMeta, so the training crops can
+  be cut directly. Counts and sizes are shown in Settings → Developer.
+
 ### Telemetry — `Telemetry.swift`, `DeveloperView.swift`
 
 - **What it records.** In dev mode, every 10 s it records battery, thermal state, CPU, memory, camera and model state, and capture counters, plus capture events (triggers, clip stats, dropped frames).

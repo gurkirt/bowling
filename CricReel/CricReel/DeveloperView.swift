@@ -11,6 +11,8 @@ import SwiftUI
 struct DeveloperView: View {
     @ObservedObject private var settings = SettingsStore.shared
     @State private var sessions: [TelemetrySession] = []
+    @State private var training: [(label: TrainingClips.Label, clips: Int, bytes: Int64)] = []
+    @State private var confirmingTrainingDelete = false
 
     var body: some View {
         List {
@@ -34,13 +36,38 @@ struct DeveloperView: View {
             }
 
             Section {
+                ForEach(training, id: \.label) { row in
+                    LabeledContent(row.label.title) {
+                        Text("\(row.clips) · \(ByteCountFormatter.string(fromByteCount: row.bytes, countStyle: .file))")
+                            .monospacedDigit()
+                    }
+                }
+                Button("Delete Training Clips", role: .destructive) { confirmingTrainingDelete = true }
+                    .disabled(training.allSatisfy { $0.clips == 0 })
+            } header: {
+                Text("Training clips")
+            } footer: {
+                Text("Kept to improve detection: triggers marked \u{201C}Not a ball\u{201D}, and reviewed near-misses. In Files under CricReel › Training, or pull Documents/Training with devicectl.")
+            }
+            .confirmationDialog("Delete all training clips?", isPresented: $confirmingTrainingDelete,
+                                titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    TrainingClips.deleteAll()
+                    training = TrainingClips.summary()
+                }
+            }
+
+            Section {
                 NavigationLink("Model check") { ModelCheckView() }
             } footer: {
                 Text("Scores the bundled test frames through the live pipeline. All files (clips, reels, telemetry) are also visible in the Files app and Finder under CricReel.")
             }
         }
         .navigationTitle("Developer")
-        .onAppear { sessions = TelemetrySession.all() }
+        .onAppear {
+            sessions = TelemetrySession.all()
+            training = TrainingClips.summary()
+        }
     }
 }
 

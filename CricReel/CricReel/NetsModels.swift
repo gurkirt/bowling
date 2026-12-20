@@ -174,6 +174,7 @@ final class NetSession {
     @MainActor
     func deleteClipFiles() {
         for d in deliveries { d.deleteClipFile() }
+        TrainingClips.deleteMaybeClips(session: id)
     }
 }
 
@@ -220,6 +221,16 @@ final class NetDelivery {
         if let f = clipFilename {
             try? FileManager.default.removeItem(at: ClipStore.url(forClip: f))
             ClipMeta.delete(forClip: ClipStore.url(forClip: f))
+        }
+        CloudSync.shared.enqueueDeletion(cloudFileID)
+    }
+
+    /// Not a delivery (a false trigger): the clip leaves the session but is kept as a
+    /// training example (Training/not_ball). Call before deleting the delivery.
+    @MainActor
+    func keepAsNotBall() {
+        if let f = clipFilename {
+            TrainingClips.keep(ClipStore.url(forClip: f), as: .notBall, move: true)
         }
         CloudSync.shared.enqueueDeletion(cloudFileID)
     }

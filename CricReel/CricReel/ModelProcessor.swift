@@ -8,6 +8,11 @@
 //  A frame's action score is the higher of the two crops'.
 //  Publishes the two crops side by side as the preview (exactly what the model sees).
 //  Sliding-window trigger: ≥N of last W frames favour "action" → fires onTriggerDetected.
+//  A window one frame short of a trigger that doesn't become one within half a second
+//  fires onNearMiss (kept as a clip for review: was it a missed ball?).
+//  Crops are cut and scored on the model's queue, one frame at a time: when the model is
+//  still busy the frame is skipped, so the camera thread never waits.
+//  Also watches for the camera moving since calibration (CameraCheck).
 //
 
 import CoreML
@@ -48,6 +53,7 @@ class ModelProcessor: ObservableObject {
             generationLock.lock(); generation &+= 1; generationLock.unlock()
             recentActionWins.removeAll()
             lastScores.removeAll()
+            pendingNearMiss = nil
             if !isRunning {
                 logPeriodSummary(ended: "stopped")
                 lastActionScore = 0
@@ -99,7 +105,31 @@ class ModelProcessor: ObservableObject {
     private var inferenceCounter = 0
     private var fullFrameCounter = 0
 
-    var onTriggerDetected: (() -> Void)?
+    /// A delivery: fires with the model's scores of the last ~3 s (capture clock).
+    var onTriggerDetected: (([ScorePoint]) -> Void)?
+    /// A lone near-miss, decided `ago` seconds (capture clock) after it happened.
+    var onNearMiss: ((_ ago: Double, _ scores: [ScorePoint]) -> Void)?
+
+    /// One inference at a time (inferenceLock).
+    private var inferenceBusy = false
+    private let inferenceLock = NSLock()
+    /// Recent scores on the capture clock, main thread.
+    private var trace: [ScorePoint] = []
+    private let traceSeconds = 3.0
+    /// Capture time of a near-miss still waiting to see if it becomes a trigger.
+    private var pendingNearMiss: Double?
+
+    // Camera-moved check (CameraCheck). `anchor` and the request flag: anchorLock.
+    /// The camera seems to have moved since calibration: ask for a recalibration.
+    @Published private(set) var cameraMoved = false
+    private var anchor = StumpAnchor.load()
+    private var anchorRequested = false
+    private let anchorLock = NSLock()
+    private let checkQueue = DispatchQueue(label: "cricreel.cameracheck", qos: .utility)
+    private var checkBusy = false               // anchorLock
+    private var lastCheckTime: CFTimeInterval = 0
+    private var shiftedStreak = 0, lostStreak = 0   // main
+    private let checkInterval: CFTimeInterval = 3
 
     init() {
         loadModel()
@@ -165,6 +195,8 @@ class ModelProcessor: ObservableObject {
         let image = CIImage(cvPixelBuffer: pixelBuffer)
         publishFullFrameIfNeeded(image)
         publishPreviewIfNeeded(image)
+        captureAnchorIfRequested(image)
+        checkCameraIfDue(image)
         guard isModelLoaded, isRunning, let model else { return }
 
         inferenceCounter &+= 1
@@ -174,19 +206,28 @@ class ModelProcessor: ObservableObject {
         // frame-timing jitter so 30 fps capture is never accidentally halved.
         let now = CACurrentMediaTime()
         guard now - lastInferenceTime >= (1.0 / maxInferenceFPS) * 0.9 else { return }
+        // Still scoring the last frame: skip this one rather than queue it.
+        inferenceLock.lock()
+        let busy = inferenceBusy
+        if !busy { inferenceBusy = true }
+        inferenceLock.unlock()
+        guard !busy else { return }
         lastInferenceTime = now
 
         frameCounter &+= 1
         let gen = currentGeneration
-
-        let crops = stumpCrops(from: image)
-        let w = StumpCrops.inputWidth, h = StumpCrops.inputHeight
-
-        guard let left = createPixelBuffer(from: crops.left, width: w, height: h),
-              let right = createPixelBuffer(from: crops.right, width: w, height: h) else { return }
+        let pts = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
+        let box = stumpBox
 
         visionQueue.async { [weak self] in
             guard let self else { return }
+            defer {
+                self.inferenceLock.lock(); self.inferenceBusy = false; self.inferenceLock.unlock()
+            }
+            let crops = self.stumpCrops(from: image, box: box)
+            let w = StumpCrops.inputWidth, h = StumpCrops.inputHeight
+            guard let left = self.createPixelBuffer(from: crops.left, width: w, height: h),
+                  let right = self.createPixelBuffer(from: crops.right, width: w, height: h) else { return }
             do {
                 let inputArray = try self.makeNCHWArray(from: [left, right])
                 let input = try MLDictionaryFeatureProvider(dictionary: [self.inputFeatureName: inputArray])
@@ -198,7 +239,7 @@ class ModelProcessor: ObservableObject {
                 if let fv = output.featureValue(for: outKey), let arr = fv.multiArrayValue {
                     // probs [2, 2], one row per crop; the frame fires if either crop does.
                     let action = max(arr[[0, 1] as [NSNumber]].floatValue, arr[[1, 1] as [NSNumber]].floatValue)
-                    self.evaluateDecision(actionScore: action, noActionScore: 1 - action, generation: gen)
+                    self.evaluateDecision(actionScore: action, noActionScore: 1 - action, pts: pts, generation: gen)
                 }
             } catch {
                 print("❌ [CricReel] Prediction error: \(error)")
@@ -209,9 +250,9 @@ class ModelProcessor: ObservableObject {
     /// The two model inputs: crops either side of the stumps scaled to 160×256, the right
     /// one mirrored so the bowler is always left of the stumps. Parts of a crop outside the
     /// frame are black, as in training.
-    private func stumpCrops(from image: CIImage) -> (left: CIImage, right: CIImage) {
+    private func stumpCrops(from image: CIImage, box: StumpBox) -> (left: CIImage, right: CIImage) {
         let size = image.extent.size
-        let rects = StumpCrops.rects(for: stumpBox, in: size)
+        let rects = StumpCrops.rects(for: box, in: size)
         let padded = image.composited(over: CIImage(color: .black))
         let w = CGFloat(StumpCrops.inputWidth), h = CGFloat(StumpCrops.inputHeight)
         func crop(_ r: CGRect, mirror: Bool) -> CIImage {
@@ -282,9 +323,13 @@ class ModelProcessor: ObservableObject {
         lastScores.removeAll()
     }
 
-    private func evaluateDecision(actionScore: Float, noActionScore: Float, generation gen: Int) {
+    private func evaluateDecision(actionScore: Float, noActionScore: Float, pts: Double, generation gen: Int) {
         DispatchQueue.main.async { [weak self] in
             guard let self, self.isRunning, gen == self.currentGeneration else { return }
+            self.trace.append(ScorePoint(t: pts, score: actionScore))
+            if let first = self.trace.first, pts - first.t > self.traceSeconds {
+                self.trace.removeAll { pts - $0.t > self.traceSeconds }
+            }
             self.lastActionScore = actionScore
             self.lastNoActionScore = noActionScore
             let isWin = actionScore >= Float(self.scoreThreshold)
@@ -303,20 +348,101 @@ class ModelProcessor: ObservableObject {
                 Telemetry.shared.event("model_trigger", self.windowDetail(wins: wins))
                 self.periodFrames = 0; self.periodPeak = 0; self.periodBestWins = 0
                 self.inNearMiss = false
-                self.onTriggerDetected?()
+                self.pendingNearMiss = nil
+                self.onTriggerDetected?(self.trace)
                 self.recentActionWins.removeAll()
                 self.lastScores.removeAll()
             } else if wins >= max(1, threshold - 1), !self.inNearMiss {
                 // One frame short of a trigger: log once per rise.
                 self.inNearMiss = true
+                if self.pendingNearMiss == nil { self.pendingNearMiss = pts }
                 Telemetry.shared.event("near_miss", self.windowDetail(wins: wins))
             } else if wins == 0 {
                 self.inNearMiss = false
+            }
+            // In every session so far a near-miss either triggered within 0.15 s or never
+            // did: half a second without a trigger makes it a lone near-miss.
+            if let at = self.pendingNearMiss, pts - at >= 0.5 {
+                self.pendingNearMiss = nil
+                self.onNearMiss?(pts - at, self.trace)
             }
         }
     }
 
     func resetTrigger() { recentActionWins.removeAll() }
+
+    // MARK: - Camera moved since calibration
+
+    /// Take a new anchor from the next frame (call when calibration is saved).
+    func requestAnchor() {
+        anchorLock.lock(); anchorRequested = true; anchorLock.unlock()
+        DispatchQueue.main.async {
+            self.cameraMoved = false
+            self.shiftedStreak = 0; self.lostStreak = 0
+        }
+    }
+
+    private func captureAnchorIfRequested(_ image: CIImage) {
+        anchorLock.lock()
+        let requested = anchorRequested
+        anchorRequested = false
+        anchorLock.unlock()
+        guard requested else { return }
+        let box = stumpBox
+        checkQueue.async { [weak self] in
+            guard let self else { return }
+            let rect = StumpAnchor.region(for: box, in: image.extent.size)
+            guard let pixels = CameraCheck.sample(image, rect: rect, side: StumpAnchor.side,
+                                                  context: self.ciContext) else { return }
+            let anchor = StumpAnchor(box: box, pixels: pixels)
+            anchor.save()
+            self.anchorLock.lock(); self.anchor = anchor; self.anchorLock.unlock()
+            Telemetry.shared.event("anchor_saved")
+        }
+    }
+
+    /// Every few seconds while the preview is live: is the scene still where it was?
+    private func checkCameraIfDue(_ image: CIImage) {
+        guard publishesPreview, !publishesFullFrame else { return }
+        let now = CACurrentMediaTime()
+        guard now - lastCheckTime >= checkInterval else { return }
+        let box = stumpBox
+        anchorLock.lock()
+        let anchor = self.anchor
+        let go = !checkBusy && anchor?.box == box
+        if go { checkBusy = true }
+        anchorLock.unlock()
+        guard go, let anchor else { return }
+        lastCheckTime = now
+        checkQueue.async { [weak self] in
+            guard let self else { return }
+            defer { self.anchorLock.lock(); self.checkBusy = false; self.anchorLock.unlock() }
+            let side = StumpAnchor.side, pad = StumpAnchor.pad
+            let rect = StumpAnchor.searchRegion(for: box, in: image.extent.size)
+            guard let search = CameraCheck.sample(image, rect: rect, side: side + 2 * pad, context: self.ciContext),
+                  let m = CameraCheck.match(template: anchor.pixels, search: search, side: side, pad: pad)
+            else { return }
+            DispatchQueue.main.async { self.noteCheck(m) }
+        }
+    }
+
+    /// Moved = shifted in 3 checks running (~9 s), or nothing like the calibration for 10
+    /// (~30 s): a bowler walking past the stumps never lasts that long.
+    private func noteCheck(_ m: CameraCheck.Match) {
+        switch CameraCheck.verdict(m) {
+        case .same:    shiftedStreak = 0; lostStreak = 0
+        case .shifted: shiftedStreak += 1; lostStreak = 0
+        case .lost:    lostStreak += 1; shiftedStreak = 0
+        case .unsure:  break
+        }
+        let moved = shiftedStreak >= 3 || lostStreak >= 10
+        if moved != cameraMoved {
+            cameraMoved = moved
+            Telemetry.shared.event(moved ? "camera_moved" : "camera_back",
+                                   String(format: "stayed=%.2f best=%.2f dx=%d dy=%d",
+                                          m.stayed, m.best, m.dx, m.dy))
+        }
+    }
 
     // MARK: - Still-image scoring (Developer → model check)
 
@@ -330,7 +456,7 @@ class ModelProcessor: ObservableObject {
         let w = StumpCrops.inputWidth, h = StumpCrops.inputHeight
         let crops: (left: CIImage, right: CIImage)
         if applyPreprocessing {
-            crops = stumpCrops(from: image)
+            crops = stumpCrops(from: image, box: stumpBox)
         } else {
             let resized = image.transformed(by: CGAffineTransform(
                 scaleX: CGFloat(w) / image.extent.width, y: CGFloat(h) / image.extent.height))

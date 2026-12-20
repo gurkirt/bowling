@@ -205,6 +205,8 @@ struct NetsCaptureView: View {
     @State private var pickingBatter = false
     /// A ball being watched from the Recent list; detection pauses meanwhile.
     @State private var playing: ClipItem?
+    /// Near-miss clips waiting for review in this session.
+    @State private var nearMisses = 0
 
     private var lookup: PlayerLookup { PlayerLookup(players) }
 
@@ -242,6 +244,12 @@ struct NetsCaptureView: View {
         }
         .onAppear {
             rig.begin(telemetryKind: "nets", label: session.displayName)
+            nearMisses = TrainingClips.maybeClips(session: session.id).count
+            rig.nearMissDestination = { [session] in
+                TrainingClips.newMaybeURL(session: session.id, info: MaybeInfo(
+                    recordedAt: .now, batterID: session.currentBatterID,
+                    bowlerID: session.tagsBowlers ? session.currentBowlerID : nil))
+            }
             session.captureSettings = .current
             session.isFinished = false
             if !calibrated { showingCalibration = true }
@@ -249,6 +257,9 @@ struct NetsCaptureView: View {
         }
         .onDisappear { rig.end() }
         .onReceive(NotificationCenter.default.publisher(for: .newClipSaved)) { handleClipSaved($0) }
+        .onReceive(NotificationCenter.default.publisher(for: .nearMissClipSaved)) { _ in
+            nearMisses = TrainingClips.maybeClips(session: session.id).count
+        }
         .onChange(of: isPaused) { _, _ in applyCaptureState() }
         .onChange(of: rig.writer.isCoolingDown) { _, _ in applyCaptureState() }
         .onChange(of: session.currentBatterID) { _, _ in applyCaptureState() }
@@ -385,8 +396,8 @@ struct NetsCaptureView: View {
     private var discardButton: some View {
         Button(role: .destructive) { discardLast() } label: {
             VStack(spacing: 4) {
-                Image(systemName: "trash")
-                Text("Discard last").font(.caption2.weight(.semibold)).multilineTextAlignment(.center)
+                Image(systemName: "xmark.circle")
+                Text("Last wasn't a ball").font(.caption2.weight(.semibold)).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
         }
@@ -400,6 +411,9 @@ struct NetsCaptureView: View {
         VStack(spacing: 2) {
             Text("\(session.deliveries.count)").font(.title2.bold()).monospacedDigit()
             Text("balls").font(.caption2).foregroundStyle(.secondary)
+            if nearMisses > 0 {
+                Text("\(nearMisses) maybe").font(.caption2.weight(.semibold)).foregroundStyle(.orange)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
@@ -487,11 +501,11 @@ struct NetsCaptureView: View {
         CloudSync.shared.requestSync()
     }
 
-    /// Remove the most recent delivery (a false trigger) and its clip; step the bowler
-    /// rotation back so the next ball is tagged correctly.
+    /// Remove the most recent delivery (a false trigger), keeping its clip as a training
+    /// example; step the bowler rotation back so the next ball is tagged correctly.
     private func discardLast() {
         guard let last = session.orderedDeliveries.last else { return }
-        last.deleteClipFile()
+        last.keepAsNotBall()
         if session.tagsBowlers && session.autoAdvanceBowler, let b = last.bowlerID {
             session.currentBowlerID = b
         }

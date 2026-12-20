@@ -27,6 +27,8 @@ private struct BufferedFrame {
 class VideoWriter: ObservableObject {
     @Published var isReadyForTrigger = false
     @Published var isRecording = false
+    /// The clip being recorded is a near-miss kept for review, not a delivery.
+    @Published var isRecordingNearMiss = false
     @Published var isCoolingDown = false
     @Published var cooldownRemaining: Int = 0  // whole seconds remaining
     @Published var lastSavedURL: URL?
@@ -83,6 +85,14 @@ class VideoWriter: ObservableObject {
     private var spareGeneration = 0
     /// Where the clip is moved once written (writers write to a temporary file first).
     private var clipFinalURL: URL?
+    /// Near-miss clip: where it goes (no cooldown, not announced as a delivery).
+    private var clipNearMissURL: URL?
+    /// Model scores before the trigger (capture clock), saved in the clip's ClipMeta.
+    private var clipScores: [ScorePoint] = []
+    /// Size and frame rate the clip is recorded at (may differ from Settings when the
+    /// phone is hot, see CaptureRig).
+    private var clipResolution = VideoResolution.hd1080
+    private var clipFrameRate = FrameRateOption.fps30
     /// Milliseconds from trigger to a running encoder for the last clip (0 = spare used).
     /// For tests and telemetry.
     private(set) var lastSetupMs = -1
@@ -145,11 +155,17 @@ class VideoWriter: ObservableObject {
 
     // MARK: - Trigger
 
-    func triggerRecording() {
+    /// Start a clip. `scores`: the model's recent scores (capture clock). `nearMiss`: save
+    /// it there as a near-miss for review instead of a delivery; its trigger was
+    /// `triggerAgo` seconds before now.
+    func triggerRecording(scores: [ScorePoint] = [], nearMiss: URL? = nil, triggerAgo: Double = 0) {
         writingQueue.async { [weak self] in
             guard let self else { return }
             guard self.state == .buffering else {
                 Telemetry.shared.event("trigger_ignored", "recording"); return
+            }
+            if nearMiss != nil && !self.armed {
+                Telemetry.shared.event("near_miss_ignored", "not armed"); return
             }
             // A delivery bowled straight after capture resumes (the camera restarts when the
             // entry sheet closes) arrives before the ring has refilled: record it with the
@@ -165,7 +181,16 @@ class VideoWriter: ObservableObject {
             self.state = .preparing
             self.clipStartTime = first.timestamp
             // The trigger is the newest buffered frame: its offset is where the bowler releases.
-            self.clipTriggerOffset = CMTimeSubtract(last.timestamp, first.timestamp).seconds
+            // A near-miss is decided a moment later, so its trigger lies further back.
+            self.clipTriggerOffset = max(0, CMTimeSubtract(last.timestamp, first.timestamp).seconds - triggerAgo)
+            let start = first.timestamp.seconds
+            self.clipScores = scores.compactMap { p in
+                let t = p.t - start
+                return t >= 0 ? ScorePoint(t: (t * 1000).rounded() / 1000, score: p.score) : nil
+            }
+            self.clipNearMissURL = nearMiss
+            self.clipResolution = self.config.resolution
+            self.clipFrameRate = self.config.frameRate
             self.clipEndTime = CMTimeAdd(last.timestamp,
                                          CMTime(seconds: self.config.postTriggerDuration, preferredTimescale: 600))
             self.pending = self.ring
@@ -176,7 +201,10 @@ class VideoWriter: ObservableObject {
             }
             self.audioRing.removeAll()
             self.stats = ClipStats(preFrames: self.pending.count, maxPending: self.pending.count)
-            DispatchQueue.main.async { self.isRecording = true }
+            DispatchQueue.main.async {
+                self.isRecordingNearMiss = nearMiss != nil
+                self.isRecording = true
+            }
             self.prepareWriter(for: self.clipID)
             self.scheduleWatchdog(for: self.clipID)
         }
@@ -416,7 +444,7 @@ class VideoWriter: ObservableObject {
     /// Start writing the clip: with the spare writer at once when there is one, otherwise
     /// create one now (frames queue up meanwhile).
     private func prepareWriter(for id: Int) {
-        clipFinalURL = Self.nextClipURL()
+        clipFinalURL = clipNearMissURL ?? Self.nextClipURL()
         clipTriggeredAt = Date()
         if let parts = spare, parts.key == writerKey {
             spare = nil
@@ -593,6 +621,10 @@ class VideoWriter: ObservableObject {
         let id = clipID
         let finalURL = clipFinalURL ?? Self.nextClipURL()
         clipFinalURL = nil
+        let nearMiss = clipNearMissURL != nil
+        clipNearMissURL = nil
+        let scores = clipScores
+        let resolution = clipResolution, frameRate = clipFrameRate
         assetWriter = nil
         videoInput = nil
         adaptor = nil
@@ -625,24 +657,38 @@ class VideoWriter: ObservableObject {
                 self.audioRing.removeAll()
                 self.pendingAudio.removeAll()
                 self.setArmed(false)
-                let cooldown = self.config.cooldownDuration
+                // A near-miss wasn't a delivery: watch again at once.
+                let cooldown = nearMiss ? 0 : self.config.cooldownDuration
                 self.cooldownEndTime = Date().addingTimeInterval(cooldown)
-                Telemetry.shared.event(err == nil ? "clip_saved" : "clip_failed", detail)
+                Telemetry.shared.event(err == nil ? (nearMiss ? "near_miss_saved" : "clip_saved") : "clip_failed", detail)
                 let triggerOffset = self.clipTriggerOffset
                 print("\(err == nil ? "✅" : "❌") [CricReel] clip \(id) \(savedURL.lastPathComponent): \(detail)")
                 DispatchQueue.main.async {
+                    if err == nil {
+                        // For "follow the ball" playback (ClipZoom) and later analysis.
+                        MainActor.assumeIsolated {
+                            var capture = CaptureSettings.current
+                            capture.resolution = resolution.rawValue
+                            capture.frameRate = frameRate.rawValue
+                            ClipMeta(triggerTime: triggerOffset, stumpBox: StumpBox.load(),
+                                     capture: capture, scores: scores.isEmpty ? nil : scores)
+                                .save(forClip: savedURL)
+                        }
+                    }
                     if let err {
                         self.lastError = err.localizedDescription
+                    } else if nearMiss {
+                        NotificationCenter.default.post(name: .nearMissClipSaved, object: savedURL)
                     } else {
                         self.lastSavedURL = savedURL
-                        // For "follow the ball" playback (ClipZoom).
-                        MainActor.assumeIsolated {
-                            ClipMeta(triggerTime: triggerOffset, stumpBox: StumpBox.load(),
-                                     capture: .current).save(forClip: savedURL)
-                        }
                         NotificationCenter.default.post(name: .newClipSaved, object: savedURL)
                     }
-                    self.beginCooldownUI(duration: cooldown)
+                    if nearMiss {
+                        self.isRecording = false
+                        self.isRecordingNearMiss = false
+                    } else {
+                        self.beginCooldownUI(duration: cooldown)
+                    }
                 }
             }
         }
@@ -694,6 +740,7 @@ class VideoWriter: ObservableObject {
         if let writer = assetWriter, writer.status == .writing { writer.cancelWriting() }
         if let url = currentClipURL { try? FileManager.default.removeItem(at: url) }
         clipFinalURL = nil
+        clipNearMissURL = nil
         assetWriter = nil
         videoInput = nil
         adaptor = nil
@@ -708,6 +755,7 @@ class VideoWriter: ObservableObject {
         setArmed(false)
         DispatchQueue.main.async { [weak self] in
             self?.isRecording = false
+            self?.isRecordingNearMiss = false
             self?.lastError = msg
         }
     }
@@ -792,6 +840,7 @@ class VideoWriter: ObservableObject {
         if let writer = assetWriter, writer.status == .writing { writer.cancelWriting() }
         if let url = currentClipURL { try? FileManager.default.removeItem(at: url) }
         clipFinalURL = nil
+        clipNearMissURL = nil
         assetWriter = nil
         videoInput = nil
         adaptor = nil
@@ -805,6 +854,9 @@ class VideoWriter: ObservableObject {
         clipID &+= 1
         state = .buffering
         setArmed(false)
-        DispatchQueue.main.async { [weak self] in self?.isRecording = false }
+        DispatchQueue.main.async { [weak self] in
+            self?.isRecording = false
+            self?.isRecordingNearMiss = false
+        }
     }
 }

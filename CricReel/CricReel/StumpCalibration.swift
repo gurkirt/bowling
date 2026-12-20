@@ -97,7 +97,7 @@ struct StumpCalibrationView: View {
             Text("Place the yellow box on the bowler's-end stumps")
                 .font(.headline)
                 .multilineTextAlignment(.center)
-            Text("Drag to move, pinch to resize. Fix the camera first and calibrate again if it moves.")
+            Text("Drag to move, pinch to resize. Move the phone until the hint turns green; the app warns if the camera moves later.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -126,6 +126,8 @@ struct StumpCalibrationView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
+            framingHint
+
             HStack(spacing: 12) {
                 Button("Reset") { box = .typical }
                     .buttonStyle(.bordered)
@@ -137,6 +139,21 @@ struct StumpCalibrationView: View {
             }
         }
         .padding()
+    }
+
+    /// Is the camera where the model expects it? Updates as the box moves.
+    private var framingHint: some View {
+        let advice = FramingAdvice(box: box)
+        return Label(advice.message,
+                     systemImage: advice.isGood ? "checkmark.circle.fill" : "arrow.up.and.down.and.arrow.left.and.right")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(advice.isGood ? .green : .orange)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background((advice.isGood ? Color.green : Color.orange).opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: 10))
+            .animation(.snappy, value: advice)
     }
 
     /// Width/height of the camera frame (portrait 9:16 until the first frame arrives).

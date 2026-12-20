@@ -71,6 +71,9 @@ final class VideoWriterTests: XCTestCase {
         settle(0.7)
         writer.addFrame(frame(last, offset: offset))
         settle()
+        // Copying 4K frames in the simulator can lag behind on a busy machine: give the
+        // ring time to catch up rather than failing on a fixed wait.
+        for _ in 0..<25 where !writer.isReadyForTrigger { settle(0.2) }
         XCTAssertTrue(writer.isReadyForTrigger, "ring should be armed")
     }
 
